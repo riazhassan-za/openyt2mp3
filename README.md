@@ -10,6 +10,10 @@ Paste a link, give the tracks an artist name, and it downloads every video,
 converts it to an MP3 and writes clean ID3 tags: title, artist, album artist
 and track number.
 
+![OpenYT2MP3 after downloading a playlist](screenshots/app-download.png)
+
+*A playlist downloaded and tagged, each file numbered in playlist order.*
+
 ### Audio quality
 
 Each track is downloaded from the best audio stream YouTube offers for that
@@ -51,6 +55,8 @@ install it.
 ## The app
 
 Run `OpenYT2MP3.exe` (or `python app.py` from source) and fill in:
+
+<img src="screenshots/app.png" alt="The OpenYT2MP3 window, ready to download a playlist" width="560">
 
 | Field | |
 | --- | --- |
