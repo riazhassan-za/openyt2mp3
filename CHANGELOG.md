@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`download.py` can keep the videos too.** `--keep-video` saves each video
+  as an MP4 next to its MP3, and `--quality highest|medium|lowest` picks the
+  quality, the same as the app. Run without a URL, the new `KEEP_VIDEO` and
+  `VIDEO_QUALITY` settings at the top of the file do the same. `--help` now
+  lists the options instead of being taken as a URL.
+
+### Changed
+
+- The README now presents OpenYT2MP3 as a downloader for audio, video or
+  both, with a guide to choosing between them.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

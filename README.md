@@ -1,33 +1,49 @@
 # OpenYT2MP3
 
-**Download YouTube videos, playlists and channels as tagged MP3s on Windows.**
+**A YouTube downloader for Windows. Save music as tagged MP3s, and keep the
+videos as MP4s too when you want them.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D6.svg)](#requirements)
 
 OpenYT2MP3 is a small desktop app built on [yt-dlp](https://github.com/yt-dlp/yt-dlp).
-Paste a link, give the tracks an artist name, and it downloads every video,
-converts it to an MP3 and writes clean ID3 tags: title, artist, album artist
-and track number.
+Paste a link to a video, playlist, channel or Mix, and choose what you need:
 
-![OpenYT2MP3 after downloading a playlist](screenshots/app-download.png)
+- **Audio only** — every video becomes a 320 kbps MP3 with clean tags: title,
+  artist, album artist and track number.
+- **Audio + video** — tick **Keep the video file(s)** and each video is also
+  saved as an MP4, at the highest, medium or lowest quality available.
 
-*A playlist downloaded and tagged, each file numbered in playlist order.*
+![OpenYT2MP3 after downloading a playlist with the videos](screenshots/app-download.png)
 
-### Audio quality
+*A playlist downloaded as MP3s with the videos kept at medium quality, each
+file numbered in playlist order.*
 
-Each track is downloaded from the best audio stream YouTube offers for that
-video. For music this is usually Opus or AAC at about 130–160 kbps. It is
-then converted to a constant-bitrate 320 kbps MP3.
+## Features
 
-The 320 kbps does not make the audio better than its source; nothing can
-restore detail YouTube has already removed. Converting from one lossy format
-to another always costs a little quality, and the high bitrate keeps that
-loss as small as possible. The price is files roughly twice the size the
-source would need.
+- **Videos, playlists, channels and Mixes** — one link downloads them all
+- **MP3s ready for your music library** — tagged, and numbered in playlist
+  order so players and Explorer sort them correctly
+- **MP4 video at the quality you choose** — Highest (usually 1080p), Medium
+  (up to 720p) or Lowest (usually 144p), in H.264 so it plays almost anywhere
+- **Picks up where it left off** — files you already have are skipped, so an
+  interrupted download resumes, and ticking **Keep the video file(s)** later
+  adds just the missing videos
+- **Nothing to install** — ffmpeg and the JavaScript runtime YouTube now
+  requires are bundled in the executable
+- **Command-line versions** for scripting, including video-only downloads
+- **Free and open source** — no ads, no subscription, no telemetry
 
-It ships with two command-line scripts for the same job without a window, and
-one for downloading the video itself as an MP4.
+## Choose what you download
+
+| You want | In the app | You get, per video |
+| --- | --- | --- |
+| Music for your library | Leave **Keep the video file(s)** unticked | `Artist - 01 - Title.mp3` |
+| The music and the video | Tick **Keep the video file(s)** and pick a **Video quality** | `Artist - 01 - Title.mp3` and `Artist - 01 - Title.mp4` |
+| Just the video | Use [`download_video.py`](#download_videopy--video-only) | `Title.mp4` |
+
+The MP3 is identical either way: keeping the video never lowers its audio
+quality.
 
 ## Before you use it
 
@@ -43,8 +59,8 @@ are responsible for how you use it.
 - **Windows 10 or 11, 64-bit.** Other platforms are untested.
 
 That is all the prebuilt executable needs. YouTube now requires a JavaScript
-challenge to be solved before it will serve audio, and the executable bundles
-[Deno](https://deno.com/) to do it.
+challenge to be solved before it will serve audio or video, and the executable
+bundles [Deno](https://deno.com/) to do it.
 
 To run from source you also need:
 
@@ -57,11 +73,14 @@ ffmpeg is downloaded and bundled automatically by
 [static-ffmpeg](https://github.com/zackees/static_ffmpeg); you do not need to
 install it.
 
-## The app
+## Using the app
 
-Run `OpenYT2MP3.exe` (or `python app.py` from source) and fill in:
+Download `OpenYT2MP3-x64.zip` from the
+[latest release](https://github.com/riazhassan-za/openyt2mp3/releases/latest),
+unzip it anywhere and run `OpenYT2MP3\OpenYT2MP3.exe` (or `python app.py` from
+source). Then fill in:
 
-<img src="screenshots/app.png" alt="The OpenYT2MP3 window, ready to download a playlist" width="560">
+<img src="screenshots/app.png" alt="The OpenYT2MP3 window, ready to download a playlist with the videos" width="560">
 
 | Field | |
 | --- | --- |
@@ -69,15 +88,34 @@ Run `OpenYT2MP3.exe` (or `python app.py` from source) and fill in:
 | **Artist Name** | Used as the artist tag and the start of every file name |
 | **Target Folder** | Defaults to a folder named after the artist, next to the app |
 | **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
-| **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3, at the **Video quality** you pick |
+| **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
+| **Video quality** | Highest, Medium or Lowest — used when **Keep the video file(s)** is ticked |
 
 Press **Download**. Progress appears in the log; **Abort** stops the download
 in progress and skips the rest.
 
-### Keeping the video
+A URL passed on the command line is placed in the URL box for you:
 
-Tick **Keep the video file(s)** to also save each video as
-`Artist - NN - Title.mp4`, next to its MP3. **Video quality** picks the size:
+```
+OpenYT2MP3.exe "https://www.youtube.com/playlist?list=..."
+```
+
+Always quote the URL — YouTube links contain `&`, which PowerShell and
+`cmd` otherwise treat as the end of the command.
+
+### Audio quality
+
+Each MP3 is made from the best audio stream YouTube offers for that video. For
+music this is usually Opus or AAC at about 130–160 kbps. It is then converted
+to a constant-bitrate 320 kbps MP3.
+
+The 320 kbps does not make the audio better than its source; nothing can
+restore detail YouTube has already removed. Converting from one lossy format
+to another always costs a little quality, and the high bitrate keeps that
+loss as small as possible. The price is files roughly twice the size the
+source would need.
+
+### Video quality
 
 | Quality | What you get |
 | --- | --- |
@@ -91,25 +129,20 @@ can; 1440p and 4K exist only in newer formats some players cannot open. If a
 video has no H.264, the nearest match in another format is used instead, and
 if it has nothing at or below 720p, Medium takes its lowest.
 
-The MP3 is unaffected by this setting: it always comes from the best audio
-stream. The video is a separate download, so ticking the box later and running
-the same playlist again adds the missing videos without downloading the MP3s
-again.
+Video files are larger than MP3s, and how much larger depends on the video.
+At Medium, a 2½-minute violin cover came to 12 MB, while the busy
+visualiser videos in the screenshot above came to 50–120 MB each; their MP3s
+were 5–11 MB.
 
-A URL passed on the command line is placed in the URL box for you:
-
-```
-OpenYT2MP3.exe "https://www.youtube.com/playlist?list=..."
-```
-
-Always quote the URL — YouTube links contain `&`, which PowerShell and
-`cmd` otherwise treat as the end of the command.
+The video is downloaded separately from the MP3, so the MP3 always comes from
+the best audio stream, whatever video quality you choose.
 
 ### File names
 
-Files are named `Artist - NN - Title.mp3`, where `NN` is the track's position
-in the playlist (`01`, `02`, … `100`). The same number is written to the track
-number tag, so players and Explorer's `#` column sort in playlist order.
+Files are named `Artist - NN - Title.mp3` (and `.mp4` for a kept video), where
+`NN` is the track's position in the playlist (`01`, `02`, … `100`). The same
+number is written to the MP3's track number tag, so players and Explorer's `#`
+column sort in playlist order.
 
 The title is taken from the YouTube title by the first rule that matches:
 
@@ -124,37 +157,43 @@ If an earlier track in the same run already produced that title, the whole
 YouTube title is used instead, so two different videos never end up with the
 same name.
 
-A file that already exists is skipped, so an interrupted download can be
-resumed by running it again. Because the track number is part of the name,
-this only works while the playlist order stays the same — YouTube Mixes are
-reshuffled every time they are loaded.
+A track is skipped once every file you asked for exists, so an interrupted
+download can be resumed by running it again. Because the track number is part
+of the name, this only works while the playlist order stays the same —
+YouTube Mixes are reshuffled every time they are loaded.
 
 ## Command-line scripts
 
-### `download.py` — MP3s without the window
+### `download.py` — MP3s, and optionally MP4s, without the window
 
 ```
-python download.py "https://www.youtube.com/watch?v=..."
 python download.py "https://www.youtube.com/playlist?list=..."
+python download.py "https://www.youtube.com/watch?v=..." --keep-video --quality medium
 ```
 
 Given a URL, it downloads the video or the whole playlist into `output\`. Files
 are named after the full video title, the artist tag is the channel name, and
 the track number tag is the playlist position.
 
-Run without a URL, it uses the `CHANNEL_URL` and `ARTIST` settings at the top
-of the file, downloads the first 50 tracks, and names files with the same rules
-as the app.
+| Option | |
+| --- | --- |
+| `--keep-video` | Also save each video as an MP4 next to its MP3 |
+| `--quality highest\|medium\|lowest` | Video quality for `--keep-video`, as in the app (default: highest) |
 
-### `download_video.py` — highest-quality MP4
+Run without a URL, it uses the `CHANNEL_URL`, `ARTIST`, `KEEP_VIDEO` and
+`VIDEO_QUALITY` settings at the top of the file, downloads the first 50
+tracks, and names files with the same rules as the app. `--help` lists the
+options.
+
+### `download_video.py` — video only
 
 ```
 python download_video.py "https://www.youtube.com/watch?v=..." [output_dir]
 ```
 
-Downloads a single video at the best available resolution into
+Downloads a single video as an MP4 at the best available resolution into
 `video_output\` (or `output_dir`), preferring H.264 so the file plays
-everywhere, with a `.info.json` metadata file alongside it.
+everywhere, with a `.info.json` metadata file alongside it. No MP3 is made.
 
 ## Running from source
 
@@ -187,6 +226,8 @@ build.
   From source, also check that Deno or Node.js is on your `PATH`.
 - **A private or YouTube Music playlist finds no videos** — supply a cookies
   file from a browser where you are signed in.
+- **A kept video won't play** — it was probably a video with no H.264 version,
+  saved as VP9 or AV1 instead. [VLC](https://www.videolan.org/) plays these.
 
 ## Donate
 
