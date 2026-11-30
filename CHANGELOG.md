@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Added
 
 - **Keep the video file(s).** A new option in the app also saves each video
