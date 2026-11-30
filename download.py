@@ -27,6 +27,7 @@ SOURCE_URL   = URL_ARG or CHANNEL_URL
 
 # ── helpers (shared with the GUI in app.py) ──────────────────────────────────
 from app import (
+    JS_RUNTIMES,
     _SMART_QUOTES_RE,
     _extract_title as extract_title,
     _safe_filename as safe_filename,
@@ -44,7 +45,7 @@ ydl_flat_opts = {
     "extract_flat":    "in_playlist",
     "playlist_items":  "1-50",          # grab up to 50; channel only has 11
     "skip_download":   True,
-    "js_runtimes":     {"node": {}},    # yt-dlp only enables deno by default
+    "js_runtimes":     JS_RUNTIMES,     # Deno or Node, for YouTube's JS challenge
 }
 if URL_ARG:
     del ydl_flat_opts["playlist_items"]  # a URL passed in gets the whole playlist
@@ -104,7 +105,7 @@ for idx, entry in enumerate(entries, 1):
         "quiet":   False,
         "verbose": False,
         "noplaylist": True,
-        "js_runtimes": {"node": {}},
+        "js_runtimes": JS_RUNTIMES,
     }
 
     try:

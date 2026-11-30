@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The executable no longer needs Node.js installed.** It bundles Deno
+  2.9.8, which yt-dlp uses to solve YouTube's JavaScript challenge, so the
+  zip is about 40 MB larger. Deno solves it as fast as Node did — about
+  4.4 s per video against 4.1 s. QuickJS was also tried: it is only 2 MB,
+  but took about 8 s per video.
+
+  The build downloads Deno with `fetch_deno.py`, which checks it against a
+  pinned SHA-256 hash. Running from source still needs Deno or Node.js on
+  your `PATH`; either is used.
+
 ## [0.1.0] - 2026-11-30
 
 First public release, as OpenYT2MP3.

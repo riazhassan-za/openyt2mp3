@@ -13,6 +13,14 @@ from mutagen.id3 import ID3, TIT2, TPE1, TPE2, TRCK, ID3NoHeaderError
 static_ffmpeg.add_paths()
 FFMPEG = shutil.which("ffmpeg")
 
+# yt-dlp needs a JavaScript runtime to solve YouTube's challenge, or downloads
+# fail with HTTP 403. The executable bundles Deno (see app.spec); run from
+# source, an installed Deno or Node is used.
+if getattr(sys, "frozen", False):
+    JS_RUNTIMES = {"deno": {"path": os.path.join(sys._MEIPASS, "deno", "deno.exe")}, "node": {}}
+else:
+    JS_RUNTIMES = {"deno": {}, "node": {}}
+
 HOMEPAGE = "https://github.com/riazhassan-za/openyt2mp3"
 
 # Verified as a valid bech32 segwit v0 mainnet address before being shipped:
@@ -106,8 +114,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         "extract_flat": "in_playlist",
         "skip_download": True,
         "logger": _YTLogger(log),
-        # yt-dlp only enables deno by default; use Node for YouTube's JS challenges
-        "js_runtimes": {"node": {}},
+        "js_runtimes": JS_RUNTIMES,
     }
     if cookiefile:
         ydl_flat_opts["cookiefile"] = cookiefile
@@ -173,7 +180,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
             "noplaylist": True,
             "logger": _YTLogger(log),
             "progress_hooks": [_progress_hook],
-            "js_runtimes": {"node": {}},
+            "js_runtimes": JS_RUNTIMES,
         }
         if cookiefile:
             ydl_dl_opts["cookiefile"] = cookiefile

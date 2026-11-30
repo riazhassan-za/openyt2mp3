@@ -17,6 +17,11 @@ datas += [
     (f"{static_ffmpeg_src}/bin/win32/installed.crumb", "static_ffmpeg/bin/win32"),
 ]
 
+# Deno solves YouTube's JavaScript challenge; app.py points yt-dlp at
+# sys._MEIPASS/deno/deno.exe. fetch_deno.py (run by build.bat) puts it in vendor.
+binaries += [("vendor/deno/deno.exe", "deno")]
+datas += [("vendor/deno/LICENSE.md", "deno")]
+
 a = Analysis(
     ["app.py"],
     pathex=[],

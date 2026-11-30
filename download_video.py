@@ -45,7 +45,7 @@ ydl_opts = {
     "merge_output_format": "mp4",
     "outtmpl":             os.path.join(OUTPUT_DIR, "%(title)s.%(ext)s"),
     "noplaylist":          True,
-    "js_runtimes":         {"node": {}},    # yt-dlp only enables deno by default
+    "js_runtimes":         {"deno": {}, "node": {}},   # for YouTube's JS challenge
     "quiet":               False,
     "verbose":             False,
     # Write a .info.json alongside the video so metadata is always available

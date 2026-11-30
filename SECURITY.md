@@ -33,7 +33,9 @@ notes when a fix ships unless you prefer otherwise.
   when you are done, and never commit it (`.gitignore` excludes
   `cookies*.txt`).
 - **Downloads run third-party code.** yt-dlp runs YouTube's JavaScript
-  challenge in Node.js to obtain audio. Problems in yt-dlp, Node.js or ffmpeg
+  challenge in Deno (bundled in the executable) or Node.js to obtain audio.
+  The bundled Deno is a pinned release whose SHA-256 is checked at build
+  time. Problems in yt-dlp, Deno, Node.js or ffmpeg
   should be reported to those projects.
 - **File names come from video titles.** Characters that are not allowed in
   Windows file names are replaced before anything is written. A title that

@@ -41,12 +41,17 @@ are responsible for how you use it.
 ## Requirements
 
 - **Windows 10 or 11, 64-bit.** Other platforms are untested.
-- **[Node.js](https://nodejs.org/)** installed and on your `PATH`. YouTube now
-  requires a JavaScript challenge to be solved before it will serve audio;
-  yt-dlp uses Node for this. Without it, downloads fail with
-  `HTTP Error 403: Forbidden`. The prebuilt executable does not bundle Node.
-- To run from source: **Python 3.14** (earlier 3.x versions are likely to work
-  but are untested).
+
+That is all the prebuilt executable needs. YouTube now requires a JavaScript
+challenge to be solved before it will serve audio, and the executable bundles
+[Deno](https://deno.com/) to do it.
+
+To run from source you also need:
+
+- **Python 3.14** (earlier 3.x versions are likely to work but are untested)
+- **[Deno](https://deno.com/)** or **[Node.js](https://nodejs.org/)** 22 or
+  later on your `PATH`. Without one, downloads fail with
+  `HTTP Error 403: Forbidden`.
 
 ffmpeg is downloaded and bundled automatically by
 [static-ffmpeg](https://github.com/zackees/static_ffmpeg); you do not need to
@@ -145,15 +150,18 @@ venv\Scripts\python.exe -m pip install -r requirements-build.txt
 build.bat
 ```
 
-`build.bat` runs PyInstaller with `app.spec` and produces
-`dist\OpenYT2MP3\OpenYT2MP3.exe`, then zips the `dist` folder into
-`openyt2mp3.zip`. ffmpeg is bundled into the build.
+`build.bat` first runs `fetch_deno.py`, which downloads a pinned Deno release
+into `vendor\deno` and checks it against a pinned SHA-256 hash. It then runs
+PyInstaller with `app.spec` to produce `dist\OpenYT2MP3\OpenYT2MP3.exe`, and
+zips that folder into `openyt2mp3.zip`. ffmpeg and Deno are bundled into the
+build.
 
 ## Troubleshooting
 
-- **`HTTP Error 403: Forbidden` on every track** — Node.js is missing or not on
-  your `PATH`, or yt-dlp is out of date. YouTube changes often; update with
-  `venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"` and rebuild.
+- **`HTTP Error 403: Forbidden` on every track** — yt-dlp is probably out of
+  date; YouTube changes often. Check for a newer release, or from source
+  update with `venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"`.
+  From source, also check that Deno or Node.js is on your `PATH`.
 - **A private or YouTube Music playlist finds no videos** — supply a cookies
   file from a browser where you are signed in.
 
@@ -188,5 +196,6 @@ version. See [LICENSE](LICENSE).
 It builds on [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense),
 [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (MIT),
 [Mutagen](https://github.com/quodlibet/mutagen) (GPL-2.0-or-later),
-[static-ffmpeg](https://github.com/zackees/static_ffmpeg) (MIT) and
-[FFmpeg](https://ffmpeg.org/) (LGPL/GPL).
+[static-ffmpeg](https://github.com/zackees/static_ffmpeg) (MIT),
+[FFmpeg](https://ffmpeg.org/) (LGPL/GPL) and [Deno](https://deno.com/) (MIT,
+licence included in the executable as `_internal\deno\LICENSE.md`).

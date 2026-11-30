@@ -12,6 +12,8 @@ build/
 dist/
 *.spec.bak
 *.zip
+# Deno downloaded by fetch_deno.py for the build
+vendor/
 # Unzipped copies of old builds
 yt2mp3/
 openyt2mp3/
