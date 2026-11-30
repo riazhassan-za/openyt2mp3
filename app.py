@@ -99,7 +99,20 @@ class _YTLogger:
         self._fn("[ERROR] " + msg)
 
 
-def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None):
+# yt-dlp format selectors for the optional video file, tried left to right.
+# H.264 + AAC first so the MP4 plays everywhere (YouTube offers H.264 up to
+# 1080p); any codec if not; and finally whatever single file there is.
+VIDEO_FORMATS = {
+    "Highest": "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*+ba/b",
+    # Up to 720p; a video with nothing that low gets its lowest instead
+    "Medium": "bv*[vcodec^=avc1][height<=720]+ba[acodec^=mp4a]/bv*[height<=720]+ba/b[height<=720]"
+              "/wv*[vcodec^=avc1]+ba[acodec^=mp4a]/wv*+ba/w",
+    "Lowest": "wv*[vcodec^=avc1]+ba[acodec^=mp4a]/wv*+ba/w",
+}
+
+
+def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
+                 keep_video=False, video_quality="Highest"):
     if not FFMPEG:
         log("ERROR: ffmpeg not found. Cannot proceed.")
         return
@@ -152,54 +165,97 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         log("         title  -> " + song_title)
         log("         file   -> " + file_stem + ".mp3")
 
-        if os.path.exists(out_path):
+        video_path = os.path.join(output_dir, file_stem + ".mp4")
+        need_mp3 = not os.path.exists(out_path)
+        need_video = keep_video and not os.path.exists(video_path)
+        if not need_mp3 and not need_video:
             log("         [SKIP] already exists\n")
             continue
 
-        def _progress_hook(d, _log=log, _cancel=cancel_event):
+        def _progress_hook(d, _log=log, _cancel=cancel_event,
+                           _done="Download finished, converting to MP3..."):
             if _cancel and _cancel.is_set():
                 raise Exception("Aborted by user")
             if d["status"] == "finished":
-                _log("         [OK] Download finished, converting to MP3...")
+                _log("         [OK] " + _done)
             elif d["status"] == "error":
                 _log("         [FAIL] Download error")
 
-        ydl_dl_opts = {
-            "format": "bestaudio/best",
-            "ffmpeg_location": os.path.dirname(FFMPEG),
-            "outtmpl": os.path.join(output_dir, file_stem + ".%(ext)s"),
-            "postprocessors": [
-                {
-                    "key": "FFmpegExtractAudio",
-                    "preferredcodec": "mp3",
-                    "preferredquality": "320",
-                }
-            ],
-            "postprocessor_args": {"ffmpeg": ["-b:a", "320k"]},
-            "quiet": True,
-            "noplaylist": True,
-            "logger": _YTLogger(log),
-            "progress_hooks": [_progress_hook],
-            "js_runtimes": JS_RUNTIMES,
-        }
-        if cookiefile:
-            ydl_dl_opts["cookiefile"] = cookiefile
+        if need_mp3:
+            ydl_dl_opts = {
+                "format": "bestaudio/best",
+                "ffmpeg_location": os.path.dirname(FFMPEG),
+                "outtmpl": os.path.join(output_dir, file_stem + ".%(ext)s"),
+                "postprocessors": [
+                    {
+                        "key": "FFmpegExtractAudio",
+                        "preferredcodec": "mp3",
+                        "preferredquality": "320",
+                    }
+                ],
+                "postprocessor_args": {"ffmpeg": ["-b:a", "320k"]},
+                "quiet": True,
+                "noplaylist": True,
+                "logger": _YTLogger(log),
+                "progress_hooks": [_progress_hook],
+                "js_runtimes": JS_RUNTIMES,
+            }
+            if cookiefile:
+                ydl_dl_opts["cookiefile"] = cookiefile
 
-        try:
-            with yt_dlp.YoutubeDL(ydl_dl_opts) as ydl:
-                ydl.download([video_url])
-        except Exception as exc:
-            if cancel_event and cancel_event.is_set():
-                log("[ABORTED] Download cancelled by user.")
-                return
-            log("    [FAIL] Download failed: " + str(exc) + "\n")
-            continue
+            try:
+                with yt_dlp.YoutubeDL(ydl_dl_opts) as ydl:
+                    ydl.download([video_url])
+            except Exception as exc:
+                if cancel_event and cancel_event.is_set():
+                    log("[ABORTED] Download cancelled by user.")
+                    return
+                log("    [FAIL] Download failed: " + str(exc) + "\n")
+                continue
 
-        if os.path.exists(out_path):
-            _tag_mp3(out_path, song_title, artist, idx)
-            log("    [TAGGED] " + os.path.basename(out_path))
-        else:
-            log("    [WARN] expected output not found: " + out_path)
+            if os.path.exists(out_path):
+                _tag_mp3(out_path, song_title, artist, idx)
+                log("    [TAGGED] " + os.path.basename(out_path))
+            else:
+                log("    [WARN] expected output not found: " + out_path)
+
+        # The video is a separate download so the MP3 above always comes from
+        # the best audio stream, whatever video quality was chosen.
+        if need_video:
+            log("    [->] Video, " + video_quality.lower() + " quality ...")
+            ydl_video_opts = {
+                "format": VIDEO_FORMATS[video_quality],
+                "ffmpeg_location": os.path.dirname(FFMPEG),
+                "outtmpl": os.path.join(output_dir, file_stem + ".%(ext)s"),
+                "merge_output_format": "mp4",
+                # A single-file fallback may not be MP4; repackage it (no re-encode)
+                "postprocessors": [{"key": "FFmpegVideoRemuxer", "preferedformat": "mp4"}],
+                "quiet": True,
+                "noplaylist": True,
+                "logger": _YTLogger(log),
+                # Picture and sound arrive as separate streams, each reported here
+                "progress_hooks": [lambda d: _progress_hook(d, _done="Stream downloaded")],
+                "js_runtimes": JS_RUNTIMES,
+            }
+            if cookiefile:
+                ydl_video_opts["cookiefile"] = cookiefile
+
+            try:
+                with yt_dlp.YoutubeDL(ydl_video_opts) as ydl:
+                    info = ydl.extract_info(video_url)
+            except Exception as exc:
+                if cancel_event and cancel_event.is_set():
+                    log("[ABORTED] Download cancelled by user.")
+                    return
+                log("    [FAIL] Video download failed: " + str(exc) + "\n")
+                continue
+
+            if os.path.exists(video_path):
+                log("    [VIDEO] {} ({}p {})".format(
+                    os.path.basename(video_path), info.get("height") or "?",
+                    (info.get("vcodec") or "?").split(".")[0]))
+            else:
+                log("    [WARN] expected output not found: " + video_path)
 
         log("")
 
@@ -257,8 +313,21 @@ class App(ctk.CTk):
             row=0, column=1, padx=(8, 0)
         )
 
+        video_frame = ctk.CTkFrame(self, fg_color="transparent")
+        video_frame.grid(row=8, padx=20, pady=(8, 0), sticky="w")
+        self.keep_video = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            video_frame, text="Keep the video file(s)", variable=self.keep_video,
+            command=self._on_keep_video_change
+        ).grid(row=0, column=0)
+        ctk.CTkLabel(video_frame, text="Video quality:").grid(row=0, column=1, padx=(24, 8))
+        self.video_quality = ctk.CTkOptionMenu(
+            video_frame, values=list(VIDEO_FORMATS), width=120, state="disabled"
+        )
+        self.video_quality.grid(row=0, column=2)
+
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
-        btn_frame.grid(row=8, pady=14)
+        btn_frame.grid(row=9, pady=14)
         self.dl_button = ctk.CTkButton(
             btn_frame, text="Download", width=180, command=self._start_download
         )
@@ -274,10 +343,10 @@ class App(ctk.CTk):
             fg_color="transparent", border_width=1, command=self._show_about
         ).grid(row=0, column=2, padx=(10, 0))
 
-        ctk.CTkLabel(self, text="Log:").grid(row=9, padx=20, pady=(0, 2), sticky="w")
+        ctk.CTkLabel(self, text="Log:").grid(row=10, padx=20, pady=(0, 2), sticky="w")
         self.log_box = ctk.CTkTextbox(self, state="disabled")
-        self.log_box.grid(row=10, padx=20, pady=(0, 20), sticky="nsew")
-        self.grid_rowconfigure(10, weight=1)
+        self.log_box.grid(row=11, padx=20, pady=(0, 20), sticky="nsew")
+        self.grid_rowconfigure(11, weight=1)
 
     def _default_path(self, artist):
         return os.path.join(CURRENT_FOLDER, artist) if artist else CURRENT_FOLDER
@@ -286,6 +355,9 @@ class App(ctk.CTk):
         artist = self.artist_entry.get().strip()
         self.path_entry.delete(0, "end")
         self.path_entry.insert(0, self._default_path(artist))
+
+    def _on_keep_video_change(self):
+        self.video_quality.configure(state="normal" if self.keep_video.get() else "disabled")
 
     def _browse(self):
         folder = filedialog.askdirectory(initialdir=self.path_entry.get() or CURRENT_FOLDER)
@@ -331,12 +403,15 @@ class App(ctk.CTk):
         self.log_box.configure(state="disabled")
 
         cookiefile = self.cookie_entry.get().strip() or None
+        keep_video = self.keep_video.get()
+        video_quality = self.video_quality.get()
 
         def worker():
             def log(msg):
                 self.after(0, lambda m=msg: self._append_log(m))
 
-            run_download(url, artist, path, log, self._cancel, cookiefile)
+            run_download(url, artist, path, log, self._cancel, cookiefile,
+                         keep_video, video_quality)
 
             def reset():
                 self.dl_button.configure(state="normal", text="Download")

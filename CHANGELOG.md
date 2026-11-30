@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Keep the video file(s).** A new option in the app also saves each video
+  as an MP4 next to its MP3, at a chosen **Video quality**: Highest (usually
+  1080p), Medium (best at or below 720p) or Lowest (usually 144p). Videos are
+  H.264 with AAC so they play anywhere, falling back to other formats only
+  when a video has no H.264. The MP3 still comes from the best audio stream
+  whatever quality is chosen, and a track is only skipped once every file
+  asked for exists.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed

@@ -69,9 +69,32 @@ Run `OpenYT2MP3.exe` (or `python app.py` from source) and fill in:
 | **Artist Name** | Used as the artist tag and the start of every file name |
 | **Target Folder** | Defaults to a folder named after the artist, next to the app |
 | **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
+| **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3, at the **Video quality** you pick |
 
 Press **Download**. Progress appears in the log; **Abort** stops the download
 in progress and skips the rest.
+
+### Keeping the video
+
+Tick **Keep the video file(s)** to also save each video as
+`Artist - NN - Title.mp4`, next to its MP3. **Video quality** picks the size:
+
+| Quality | What you get |
+| --- | --- |
+| **Highest** | The best available — usually 1080p |
+| **Medium** | The best at or below 720p |
+| **Lowest** | The smallest available — usually 144p |
+
+Videos are saved as H.264 with AAC sound in an MP4, which plays on almost
+anything. YouTube offers H.264 up to 1080p, so Highest stops there when it
+can; 1440p and 4K exist only in newer formats some players cannot open. If a
+video has no H.264, the nearest match in another format is used instead, and
+if it has nothing at or below 720p, Medium takes its lowest.
+
+The MP3 is unaffected by this setting: it always comes from the best audio
+stream. The video is a separate download, so ticking the box later and running
+the same playlist again adds the missing videos without downloading the MP3s
+again.
 
 A URL passed on the command line is placed in the URL box for you:
 
