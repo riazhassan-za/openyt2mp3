@@ -1,0 +1,41 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# PyInstaller
+build/
+dist/
+*.spec.bak
+*.zip
+# Unzipped copies of old builds
+yt2mp3/
+openyt2mp3/
+
+# Downloaded media and metadata -- never commit these
+output/
+video_output/
+*.mp3
+*.mp4
+*.m4a
+*.webm
+*.part
+*.ytdl
+*.info.json
+
+# Browser cookies exported for private playlists are credentials
+cookies*.txt
+
+# Local tool settings
+.claude/settings.local.json
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

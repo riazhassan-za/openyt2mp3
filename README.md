@@ -1,0 +1,172 @@
+# OpenYT2MP3
+
+**Download YouTube videos, playlists and channels as tagged MP3s on Windows.**
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D6.svg)](#requirements)
+
+OpenYT2MP3 is a small desktop app built on [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Paste a link, give the tracks an artist name, and it downloads every video,
+converts it to an MP3 and writes clean ID3 tags: title, artist, album artist
+and track number.
+
+### Audio quality
+
+Each track is downloaded from the best audio stream YouTube offers for that
+video. For music this is usually Opus or AAC at about 130–160 kbps. It is
+then converted to a constant-bitrate 320 kbps MP3.
+
+The 320 kbps does not make the audio better than its source; nothing can
+restore detail YouTube has already removed. Converting from one lossy format
+to another always costs a little quality, and the high bitrate keeps that
+loss as small as possible. The price is files roughly twice the size the
+source would need.
+
+It ships with two command-line scripts for the same job without a window, and
+one for downloading the video itself as an MP4.
+
+## Before you use it
+
+Downloading from YouTube may break
+[YouTube's Terms of Service](https://www.youtube.com/t/terms), and downloading
+copyrighted material you do not have the rights to may be illegal where you
+live. This tool is meant for content you own, content in the public domain or
+under a licence that allows downloading, and other uses permitted by law. You
+are responsible for how you use it.
+
+## Requirements
+
+- **Windows 10 or 11, 64-bit.** Other platforms are untested.
+- **[Node.js](https://nodejs.org/)** installed and on your `PATH`. YouTube now
+  requires a JavaScript challenge to be solved before it will serve audio;
+  yt-dlp uses Node for this. Without it, downloads fail with
+  `HTTP Error 403: Forbidden`. The prebuilt executable does not bundle Node.
+- To run from source: **Python 3.14** (earlier 3.x versions are likely to work
+  but are untested).
+
+ffmpeg is downloaded and bundled automatically by
+[static-ffmpeg](https://github.com/zackees/static_ffmpeg); you do not need to
+install it.
+
+## The app
+
+Run `OpenYT2MP3.exe` (or `python app.py` from source) and fill in:
+
+| Field | |
+| --- | --- |
+| **YouTube URL / Channel / Playlist** | A single video, a playlist, a channel or a Mix |
+| **Artist Name** | Used as the artist tag and the start of every file name |
+| **Target Folder** | Defaults to a folder named after the artist, next to the app |
+| **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
+
+Press **Download**. Progress appears in the log; **Abort** stops the download
+in progress and skips the rest.
+
+A URL passed on the command line is placed in the URL box for you:
+
+```
+OpenYT2MP3.exe "https://www.youtube.com/playlist?list=..."
+```
+
+Always quote the URL — YouTube links contain `&`, which PowerShell and
+`cmd` otherwise treat as the end of the command.
+
+### File names
+
+Files are named `Artist - NN - Title.mp3`, where `NN` is the track's position
+in the playlist (`01`, `02`, … `100`). The same number is written to the track
+number tag, so players and Explorer's `#` column sort in playlist order.
+
+The title is taken from the YouTube title by the first rule that matches:
+
+1. The text after the first ` - ` or ` – ` (`Artist - Song` → `Song`)
+2. The first text in double quotes (`Bridgerton “Enchanted”` → `Enchanted`)
+3. The first text in single quotes (`'A Thousand Years' Live` → `A Thousand Years`).
+   Apostrophes inside words, as in `Can't`, do not count.
+4. The first text in `( )`, then the first text in `[ ]`
+5. Otherwise, the whole title
+
+If an earlier track in the same run already produced that title, the whole
+YouTube title is used instead, so two different videos never end up with the
+same name.
+
+A file that already exists is skipped, so an interrupted download can be
+resumed by running it again. Because the track number is part of the name,
+this only works while the playlist order stays the same — YouTube Mixes are
+reshuffled every time they are loaded.
+
+## Command-line scripts
+
+### `download.py` — MP3s without the window
+
+```
+python download.py "https://www.youtube.com/watch?v=..."
+python download.py "https://www.youtube.com/playlist?list=..."
+```
+
+Given a URL, it downloads the video or the whole playlist into `output\`. Files
+are named after the full video title, the artist tag is the channel name, and
+the track number tag is the playlist position.
+
+Run without a URL, it uses the `CHANNEL_URL` and `ARTIST` settings at the top
+of the file, downloads the first 50 tracks, and names files with the same rules
+as the app.
+
+### `download_video.py` — highest-quality MP4
+
+```
+python download_video.py "https://www.youtube.com/watch?v=..." [output_dir]
+```
+
+Downloads a single video at the best available resolution into
+`video_output\` (or `output_dir`), preferring H.264 so the file plays
+everywhere, with a `.info.json` metadata file alongside it.
+
+## Running from source
+
+```
+git clone https://github.com/riazhassan-za/openyt2mp3.git
+cd openyt2mp3
+python -m venv venv
+venv\Scripts\python.exe -m pip install -r requirements.txt
+venv\Scripts\python.exe app.py
+```
+
+## Building the executable
+
+```
+venv\Scripts\python.exe -m pip install -r requirements-build.txt
+build.bat
+```
+
+`build.bat` runs PyInstaller with `app.spec` and produces
+`dist\OpenYT2MP3\OpenYT2MP3.exe`, then zips the `dist` folder into
+`openyt2mp3.zip`. ffmpeg is bundled into the build.
+
+## Troubleshooting
+
+- **`HTTP Error 403: Forbidden` on every track** — Node.js is missing or not on
+  your `PATH`, or yt-dlp is out of date. YouTube changes often; update with
+  `venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"` and rebuild.
+- **A private or YouTube Music playlist finds no videos** — supply a cookies
+  file from a browser where you are signed in.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see
+[SECURITY.md](SECURITY.md).
+
+## Licence
+
+Copyright © 2026 The OpenYT2MP3 contributors.
+
+OpenYT2MP3 is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE).
+
+It builds on [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense),
+[CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (MIT),
+[Mutagen](https://github.com/quodlibet/mutagen) (GPL-2.0-or-later),
+[static-ffmpeg](https://github.com/zackees/static_ffmpeg) (MIT) and
+[FFmpeg](https://ffmpeg.org/) (LGPL/GPL).

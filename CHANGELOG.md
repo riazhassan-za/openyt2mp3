@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+First public release, as OpenYT2MP3.
+
+### Added
+
+- Desktop app that downloads a video, playlist, channel or Mix as tagged
+  MP3s, with an optional cookies file for private playlists. Audio comes
+  from the best stream YouTube offers and is encoded at 320 kbps CBR.
+- Track numbers: files are named `Artist - NN - Title.mp3` and tagged with
+  their playlist position.
+- Title extraction from the YouTube title: the text after ` - ` or ` – `,
+  otherwise the first quoted, then bracketed text, otherwise the whole
+  title. When two tracks produce the same title, the later one uses its
+  full YouTube title.
+- A URL passed on the command line is placed in the app's URL box.
+- `download.py`: command-line MP3 downloader that takes a video or playlist
+  URL and names files after the full video title.
+- `download_video.py`: command-line downloader for a single video as MP4.
+
+### Fixed
+
+- Downloads failing with `HTTP Error 403: Forbidden`. yt-dlp now uses
+  Node.js to solve YouTube's JavaScript challenge.
