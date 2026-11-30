@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
 
 - **`download.py` can keep the videos too.** `--keep-video` saves each video
@@ -16,8 +18,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The README now presents OpenYT2MP3 as a downloader for audio, video or
-  both, with a guide to choosing between them.
+- The README and the About box now present OpenYT2MP3 as a downloader for
+  audio, video or both, and the README has a guide to choosing between them.
 
 ## [0.3.0] - 2026-11-30
 
