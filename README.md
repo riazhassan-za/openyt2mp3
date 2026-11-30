@@ -157,6 +157,20 @@ build.bat
 - **A private or YouTube Music playlist finds no videos** — supply a cookies
   file from a browser where you are signed in.
 
+## Donate
+
+Tired of being ripped off for basic software that should be free? Send
+donations to help fund ad-free/subs-free software for great justice.
+
+Send Bitcoin:
+
+[`bc1q7qlhmvzuux2jpd85k8pwczhldtl4s4ptvh3crv`](bitcoin:bc1q7qlhmvzuux2jpd85k8pwczhldtl4s4ptvh3crv)
+
+The same address is under **About** in the app, with buttons to copy it or
+open it in your Bitcoin wallet.
+
+<img src="screenshots/about.png" alt="The About box, with the donation address" width="420">
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see

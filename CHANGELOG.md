@@ -20,6 +20,11 @@ First public release, as OpenYT2MP3.
   title. When two tracks produce the same title, the later one uses its
   full YouTube title.
 - A URL passed on the command line is placed in the app's URL box.
+- An **About** box with the licence notice, a link to the project and a
+  Bitcoin donation address, also listed in the README. The address can be
+  selected, copied with a button or opened in a wallet, so nobody has to
+  retype it — a mistyped address would send donations somewhere
+  unrecoverable.
 - `download.py`: command-line MP3 downloader that takes a video or playlist
   URL and names files after the full video title.
 - `download_video.py`: command-line downloader for a single video as MP4.

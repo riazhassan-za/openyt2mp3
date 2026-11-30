@@ -2,6 +2,7 @@ import os
 import re
 import sys
 import threading
+import webbrowser
 import customtkinter as ctk
 from tkinter import filedialog
 import static_ffmpeg
@@ -11,6 +12,15 @@ from mutagen.id3 import ID3, TIT2, TPE1, TPE2, TRCK, ID3NoHeaderError
 
 static_ffmpeg.add_paths()
 FFMPEG = shutil.which("ffmpeg")
+
+HOMEPAGE = "https://github.com/riazhassan-za/openyt2mp3"
+
+# Verified as a valid bech32 segwit v0 mainnet address before being shipped:
+# a mistyped address would send donations nowhere recoverable.
+DONATION_ADDRESS = "bc1q7qlhmvzuux2jpd85k8pwczhldtl4s4ptvh3crv"
+DONATION_MESSAGE = (
+    "Tired of being ripped off for basic software that should be free? "
+    "Send donations to help fund ad-free/subs-free software for great justice.")
 
 # Unicode escapes keep all Python syntax ASCII-safe.
 # Matches: left/right double quotes, left/right single quotes, guillemets
@@ -252,6 +262,10 @@ class App(ctk.CTk):
             state="disabled", command=self._abort
         )
         self.abort_button.grid(row=0, column=1)
+        ctk.CTkButton(
+            btn_frame, text="About", width=100,
+            fg_color="transparent", border_width=1, command=self._show_about
+        ).grid(row=0, column=2, padx=(10, 0))
 
         ctk.CTkLabel(self, text="Log:").grid(row=9, padx=20, pady=(0, 2), sticky="w")
         self.log_box = ctk.CTkTextbox(self, state="disabled")
@@ -328,6 +342,56 @@ class App(ctk.CTk):
     def _abort(self):
         self._cancel.set()
         self.abort_button.configure(state="disabled")
+
+    def _show_about(self):
+        about = ctk.CTkToplevel(self)
+        about.title("About OpenYT2MP3")
+        about.resizable(False, False)
+        about.transient(self)
+        about.grid_columnconfigure(0, weight=1)
+
+        wrap = {"wraplength": 460, "justify": "left", "anchor": "w"}
+        pad = {"padx": 20, "sticky": "ew"}
+        ctk.CTkLabel(about, text="OpenYT2MP3", font=ctk.CTkFont(size=18, weight="bold"),
+                     anchor="w").grid(row=0, pady=(18, 4), **pad)
+        ctk.CTkLabel(about, text="Download YouTube videos, playlists and channels as "
+                     "tagged MP3s on Windows. Built on yt-dlp.", **wrap).grid(row=1, pady=4, **pad)
+        # The GPL asks interactive programs to carry a warranty notice.
+        ctk.CTkLabel(about, text="Copyright © 2026 The OpenYT2MP3 contributors.\n"
+                     "This program comes with ABSOLUTELY NO WARRANTY. It is free software, "
+                     "and you are welcome to redistribute it under the terms of the GNU "
+                     "General Public License, version 3 or later.", **wrap).grid(row=2, pady=4, **pad)
+        link = ctk.CTkLabel(about, text=HOMEPAGE, text_color="#5dade2", cursor="hand2", anchor="w")
+        link.grid(row=3, pady=4, **pad)
+        link.bind("<Button-1>", lambda _e: webbrowser.open(HOMEPAGE))
+
+        ctk.CTkFrame(about, height=2, fg_color="gray40").grid(row=4, pady=12, **pad)
+
+        ctk.CTkLabel(about, text=DONATION_MESSAGE, **wrap).grid(row=5, pady=4, **pad)
+        ctk.CTkLabel(about, text="Send Bitcoin:", anchor="w").grid(row=6, pady=(4, 0), **pad)
+        # Read-only entry rather than a label so the address can be selected and copied
+        address = ctk.CTkEntry(about, width=460, font=ctk.CTkFont(family="Consolas", size=13))
+        address.insert(0, DONATION_ADDRESS)
+        address.configure(state="readonly")
+        address.grid(row=7, pady=(2, 6), **pad)
+
+        btns = ctk.CTkFrame(about, fg_color="transparent")
+        btns.grid(row=8, padx=20, pady=(6, 18), sticky="ew")
+        btns.grid_columnconfigure(2, weight=1)
+
+        def copy_address():
+            self.clipboard_clear()
+            self.clipboard_append(DONATION_ADDRESS)
+            copy_btn.configure(text="Copied")
+
+        copy_btn = ctk.CTkButton(btns, text="Copy address", width=120, command=copy_address)
+        copy_btn.grid(row=0, column=0)
+        ctk.CTkButton(btns, text="Open in wallet", width=120,
+                      command=lambda: webbrowser.open("bitcoin:" + DONATION_ADDRESS)
+                      ).grid(row=0, column=1, padx=(10, 0))
+        ctk.CTkButton(btns, text="Close", width=90, command=about.destroy).grid(row=0, column=3)
+
+        about.after(100, about.grab_set)  # modal; delayed so the window exists first
 
 
 if __name__ == "__main__":
