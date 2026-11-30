@@ -437,7 +437,7 @@ class App(ctk.CTk):
         ctk.CTkLabel(about, text="OpenYT2MP3", font=ctk.CTkFont(size=18, weight="bold"),
                      anchor="w").grid(row=0, pady=(18, 4), **pad)
         ctk.CTkLabel(about, text="Download YouTube videos, playlists and channels as "
-                     "tagged MP3s on Windows. Built on yt-dlp.", **wrap).grid(row=1, pady=4, **pad)
+                     "tagged MP3s, MP4 videos or both. Built on yt-dlp.", **wrap).grid(row=1, pady=4, **pad)
         # The GPL asks interactive programs to carry a warranty notice.
         ctk.CTkLabel(about, text="Copyright © 2026 The OpenYT2MP3 contributors.\n"
                      "This program comes with ABSOLUTELY NO WARRANTY. It is free software, "
