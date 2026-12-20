@@ -22,6 +22,9 @@ datas += [
 binaries += [("vendor/deno/deno.exe", "deno")]
 datas += [("vendor/deno/LICENSE.md", "deno")]
 
+# The window loads the icon at run time; the exe's own icon is below.
+datas += [("app.ico", ".")]
+
 a = Analysis(
     ["app.py"],
     pathex=[],
@@ -46,6 +49,7 @@ exe = EXE(
     strip=False,
     upx=False,           # UPX can trigger AV false-positives on Windows
     console=False,       # no terminal window — GUI only
+    icon="app.ico",      # drawn by tools/make-icon.ps1
 )
 
 coll = COLLECT(

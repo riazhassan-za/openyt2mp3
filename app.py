@@ -43,6 +43,9 @@ if getattr(sys, "frozen", False):
 else:
     CURRENT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
+# Drawn by tools/make-icon.ps1; app.spec bundles it next to the program
+ICON = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "app.ico")
+
 # Fallbacks when a title has no " - ": first "double-quoted" text, then
 # 'single-quoted' text, then (parenthesised) text, then [bracketed] text.
 # Single quotes must not touch a letter on the outside, so apostrophes
@@ -275,6 +278,7 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("OpenYT2MP3")
+        self.iconbitmap(ICON)
         self.geometry("720x620")
         self.resizable(True, True)
         ctk.set_appearance_mode("dark")
@@ -469,6 +473,7 @@ class App(ctk.CTk):
     def _show_about(self):
         about = ctk.CTkToplevel(self)
         about.title("About OpenYT2MP3")
+        about.iconbitmap(ICON)
         about.resizable(False, False)
         about.transient(self)
         about.grid_columnconfigure(0, weight=1)

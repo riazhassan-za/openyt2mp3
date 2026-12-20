@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="OpenYT2MP3 icon" width="128">
+
 # OpenYT2MP3
 
 **A YouTube downloader for Windows. Save music as tagged MP3s, and keep the
