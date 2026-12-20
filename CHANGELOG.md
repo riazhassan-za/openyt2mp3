@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- **An app icon**: a floppy disk, on the window, the About box and the
+  executable. `tools/make-icon.ps1` draws it.
+
 ### Changed
 
 - **Three naming options.** The **Use Folder Name as Artist Name** checkbox is
