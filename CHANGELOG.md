@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- When the channel name is used as the artist, the ` - Topic` that YouTube
+  adds to its auto-generated artist channels is removed, so
+  `shubham - Topic` becomes `shubham`.
+
 ## [0.5.0] - 2026-12-20
 
 ### Changed

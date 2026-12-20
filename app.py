@@ -156,7 +156,9 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         yt_title = entry.get("title", "track_" + str(idx))
         track_artist = artist
         if not artist_from_folder:
-            track_artist = (entry.get("channel") or entry.get("uploader") or "").strip() or artist
+            track_artist = (entry.get("channel") or entry.get("uploader") or "").strip()
+            # YouTube's auto-generated "Artist - Topic" channels
+            track_artist = re.sub(r"\s+-\s+Topic$", "", track_artist) or artist
         if is_playlist:
             song_title = _SMART_QUOTES_RE.sub("", yt_title).strip()
         else:
