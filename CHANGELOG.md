@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Changed
 
 - **Artist from the YouTube channel.** The app's **Artist Name** field is now
