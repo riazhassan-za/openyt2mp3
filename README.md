@@ -85,8 +85,9 @@ source). Then fill in:
 | Field | |
 | --- | --- |
 | **YouTube URL / Channel / Playlist** | A single video, a playlist, a channel or a Mix |
-| **Artist Name** | Used as the artist tag and the start of every file name |
-| **Target Folder** | Defaults to a folder named after the artist, next to the app |
+| **Folder Name** | Names the default target folder |
+| **Use Folder Name as Artist Name** | Ticked, the folder name is the artist and album artist tag and the start of every file name. Unticked, each track's YouTube channel name is used instead |
+| **Target Folder** | Defaults to a folder named after the folder name, next to the app |
 | **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
 | **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
 | **Video quality** | Highest, Medium or Lowest — used when **Keep the video file(s)** is ticked |
@@ -144,7 +145,9 @@ Files are named `Artist - NN - Title.mp3` (and `.mp4` for a kept video), where
 number is written to the MP3's track number tag, so players and Explorer's `#`
 column sort in playlist order.
 
-The title is taken from the YouTube title by the first rule that matches:
+For a playlist, channel or Mix, `Title` is each video's full YouTube title.
+For a single video, the title is taken from the YouTube title by the first
+rule that matches:
 
 1. The text after the first ` - ` or ` – ` (`Artist - Song` → `Song`)
 2. The first text in double quotes (`Bridgerton “Enchanted”` → `Enchanted`)
@@ -152,10 +155,6 @@ The title is taken from the YouTube title by the first rule that matches:
    Apostrophes inside words, as in `Can't`, do not count.
 4. The first text in `( )`, then the first text in `[ ]`
 5. Otherwise, the whole title
-
-If an earlier track in the same run already produced that title, the whole
-YouTube title is used instead, so two different videos never end up with the
-same name.
 
 A track is skipped once every file you asked for exists, so an interrupted
 download can be resumed by running it again. Because the track number is part

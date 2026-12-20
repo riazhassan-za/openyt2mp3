@@ -112,7 +112,9 @@ VIDEO_FORMATS = {
 
 
 def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
-                 keep_video=False, video_quality="Highest"):
+                 keep_video=False, video_quality="Highest", artist_from_folder=True):
+    # artist is the folder name; unless artist_from_folder, each track's
+    # channel name is used as its artist instead
     if not FFMPEG:
         log("ERROR: ffmpeg not found. Cannot proceed.")
         return
@@ -139,10 +141,12 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         log("[FAIL] Could not fetch video list: " + str(exc))
         return
 
+    # Playlists, channels and Mixes keep each video's full title; the title
+    # rules in _extract_title are only applied to a single video
+    is_playlist = bool(info.get("entries"))
     entries = info.get("entries") or [info]
     log("[OK] Found " + str(len(entries)) + " video(s)\n")
 
-    used_stems = set()
     for idx, entry in enumerate(entries, 1):
         if cancel_event and cancel_event.is_set():
             log("[ABORTED] Download cancelled by user.")
@@ -150,18 +154,18 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
 
         video_url = entry.get("url") or ("https://www.youtube.com/watch?v=" + entry["id"])
         yt_title = entry.get("title", "track_" + str(idx))
-        song_title = _extract_title(yt_title)
-        file_stem = _safe_filename(artist + " - " + song_title)
-        # An earlier track in this list already got that name: use the full title
-        if file_stem in used_stems:
+        track_artist = artist
+        if not artist_from_folder:
+            track_artist = (entry.get("channel") or entry.get("uploader") or "").strip() or artist
+        if is_playlist:
             song_title = _SMART_QUOTES_RE.sub("", yt_title).strip()
-            file_stem = _safe_filename(artist + " - " + song_title)
-        used_stems.add(file_stem)
-        # Clashes are checked without the number; the file name includes it
-        file_stem = _safe_filename("{} - {:02d} - {}".format(artist, idx, song_title))
+        else:
+            song_title = _extract_title(yt_title)
+        file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
         out_path = os.path.join(output_dir, file_stem + ".mp3")
 
         log("[{:02d}/{:02d}] {}".format(idx, len(entries), yt_title))
+        log("         artist -> " + track_artist)
         log("         title  -> " + song_title)
         log("         file   -> " + file_stem + ".mp3")
 
@@ -214,7 +218,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
                 continue
 
             if os.path.exists(out_path):
-                _tag_mp3(out_path, song_title, artist, idx)
+                _tag_mp3(out_path, song_title, track_artist, idx)
                 log("    [TAGGED] " + os.path.basename(out_path))
             else:
                 log("    [WARN] expected output not found: " + out_path)
@@ -283,10 +287,18 @@ class App(ctk.CTk):
         self.url_entry = ctk.CTkEntry(self, placeholder_text="https://www.youtube.com/...")
         self.url_entry.grid(row=1, **entry_pad)
 
-        ctk.CTkLabel(self, text="Artist Name:").grid(row=2, **pad)
-        self.artist_entry = ctk.CTkEntry(self, placeholder_text="e.g. TrapNation")
-        self.artist_entry.grid(row=3, **entry_pad)
+        ctk.CTkLabel(self, text="Folder Name:").grid(row=2, **pad)
+        folder_frame = ctk.CTkFrame(self, fg_color="transparent")
+        folder_frame.grid(row=3, padx=20, pady=(2, 6), sticky="ew")
+        folder_frame.grid_columnconfigure(0, weight=1)
+        self.artist_entry = ctk.CTkEntry(folder_frame, placeholder_text="e.g. TrapNation")
+        self.artist_entry.grid(row=0, column=0, sticky="ew")
         self.artist_entry.bind("<KeyRelease>", self._on_artist_change)
+        # Unticked, each track's YouTube channel name is its artist
+        self.folder_as_artist = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            folder_frame, text="Use Folder Name as Artist Name", variable=self.folder_as_artist
+        ).grid(row=0, column=1, padx=(12, 0))
 
         ctk.CTkLabel(self, text="Target Folder:").grid(row=4, **pad)
         path_frame = ctk.CTkFrame(self, fg_color="transparent")
@@ -388,8 +400,10 @@ class App(ctk.CTk):
         if not url:
             self._append_log("[ERROR] Please enter a YouTube URL.")
             return
-        if not artist:
-            self._append_log("[ERROR] Please enter an artist name.")
+        artist_from_folder = self.folder_as_artist.get()
+        if not artist and artist_from_folder:
+            self._append_log("[ERROR] Please enter a folder name, or untick "
+                             "\"Use Folder Name as Artist Name\".")
             return
         if not path:
             self._append_log("[ERROR] Please enter a target folder.")
@@ -411,7 +425,7 @@ class App(ctk.CTk):
                 self.after(0, lambda m=msg: self._append_log(m))
 
             run_download(url, artist, path, log, self._cancel, cookiefile,
-                         keep_video, video_quality)
+                         keep_video, video_quality, artist_from_folder)
 
             def reset():
                 self.dl_button.configure(state="normal", text="Download")

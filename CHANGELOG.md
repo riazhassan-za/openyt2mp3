@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Artist from the YouTube channel.** The app's **Artist Name** field is now
+  **Folder Name**, with a **Use Folder Name as Artist Name** checkbox. Untick
+  it and each track's artist and album artist tags, and the start of its file
+  name, come from the channel that uploaded it, so a mix of artists keeps
+  every artist's name.
+- **Playlists keep the full video titles.** In a playlist, channel or Mix,
+  each track's title and file name are now the video's whole YouTube title,
+  so `Ethereal (Live Strings Version)` is no longer cut down to
+  `Live Strings Version`. The title rules now apply only to a single video.
+- Updated yt-dlp to 2026.12.12 and yt-dlp-ejs to 0.9.0.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

@@ -3,4 +3,4 @@
 customtkinter==6.0.0
 mutagen==1.48.1
 static-ffmpeg==3.0
-yt-dlp[default]==2026.11.23
+yt-dlp[default]==2026.12.12
