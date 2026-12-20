@@ -86,7 +86,7 @@ source). Then fill in:
 | --- | --- |
 | **YouTube URL / Channel / Playlist** | A single video, a playlist, a channel or a Mix |
 | **Folder Name** | Names the default target folder |
-| **Use Folder Name as Artist Name** | Ticked, the folder name is the artist and album artist tag and the start of every file name. Unticked, each track's YouTube channel name is used instead |
+| **Naming** | How each track's artist and title are chosen — see [File names](#file-names) |
 | **Target Folder** | Defaults to a folder named after the folder name, next to the app |
 | **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
 | **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
@@ -145,9 +145,22 @@ Files are named `Artist - NN - Title.mp3` (and `.mp4` for a kept video), where
 number is written to the MP3's track number tag, so players and Explorer's `#`
 column sort in playlist order.
 
-For a playlist, channel or Mix, `Title` is each video's full YouTube title.
-For a single video, the title is taken from the YouTube title by the first
-rule that matches:
+`Artist` goes in the artist and album artist tags and `Title` in the title
+tag. Choose one of three ways to set them:
+
+| Option | Artist | Title |
+| --- | --- | --- |
+| **Use folder name as artist name** | The Folder Name | The full video title |
+| **Use channel name as artist** | The channel that uploaded the video, without YouTube's ` - Topic` | The full video title |
+| **Use smart naming** | The text before the first ` - ` or ` – ` in the title, otherwise the channel name | The rules below |
+
+The app picks an option as you enter the URL and Folder Name: channel name
+for a playlist, channel or Mix; for a single video, folder name if you have
+entered one, otherwise smart naming. You can choose another option before
+pressing **Download**.
+
+Smart naming takes the title from the YouTube title by the first rule that
+matches:
 
 1. The text after the first ` - ` or ` – ` (`Artist - Song` → `Song`)
 2. The first text in double quotes (`Bridgerton “Enchanted”` → `Enchanted`)

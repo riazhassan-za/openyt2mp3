@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Three naming options.** The **Use Folder Name as Artist Name** checkbox is
+  replaced by three options, of which one is chosen:
+  - **Use folder name as artist name**: the folder name and the full video
+    title.
+  - **Use channel name as artist**: the channel name and the full video
+    title.
+  - **Use smart naming**: `Artist - Song` split from the video title, or the
+    channel name and the quote and bracket rules when there is no dash. It
+    works the same for a single video and for a playlist.
+
+  The app picks one as you enter the URL and Folder Name: channel name for a
+  playlist, channel or Mix; for a single video, folder name if one is
+  entered, otherwise smart naming.
+
 ## [0.5.1] - 2026-12-20
 
 ### Changed
