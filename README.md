@@ -98,6 +98,8 @@ Press **Preview naming** to check the names first: the log shows the file
 name and the tags (title, contributing artist, album artist and track number)
 that the first 5 videos would get, without downloading anything.
 
+<img src="screenshots/app-preview.png" alt="OpenYT2MP3 after Preview naming, showing the file name and tags for each video" width="560">
+
 Press **Download**. Progress appears in the log; **Abort** stops the download
 in progress and skips the rest.
 
