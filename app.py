@@ -1,7 +1,9 @@
 import os
+import random
 import re
 import sys
 import threading
+import time
 import webbrowser
 import customtkinter as ctk
 from tkinter import filedialog
@@ -239,6 +241,22 @@ def run_preview(url, artist, log, cookiefile=None, keep_video=False, naming="cha
     log("[DONE] Preview finished. Press Download to save these files.")
 
 
+# Random pause, in seconds, between one download from YouTube and the next.
+# Requests at a steady machine pace are a sign of a bot; this makes YouTube's
+# "Sign in to confirm you're not a bot" check less likely, though not impossible.
+PAUSE_MIN, PAUSE_MAX = 3, 10
+
+
+def _random_pause(log, cancel_event=None):
+    """Wait a random PAUSE_MIN-PAUSE_MAX seconds. True if cancelled meanwhile."""
+    delay = random.uniform(PAUSE_MIN, PAUSE_MAX)
+    log("    [WAIT] Pausing {:.0f}s ...".format(delay))
+    if cancel_event:
+        return cancel_event.wait(delay)
+    time.sleep(delay)
+    return False
+
+
 def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
                  keep_video=False, video_quality="Highest", naming="channel"):
     # artist is the folder name; naming is explained in _name_track
@@ -251,6 +269,17 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
     if entries is None:
         return
     log("[OK] Found " + str(len(entries)) + " video(s)\n")
+
+    downloaded = False  # no pause before the first download
+
+    def pause():
+        # Pause before every download from YouTube but the first; True if aborted
+        nonlocal downloaded
+        if downloaded and _random_pause(log, cancel_event):
+            log("[ABORTED] Download cancelled by user.")
+            return True
+        downloaded = True
+        return False
 
     for idx, entry in enumerate(entries, 1):
         if cancel_event and cancel_event.is_set():
@@ -304,6 +333,8 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
             if cookiefile:
                 ydl_dl_opts["cookiefile"] = cookiefile
 
+            if pause():
+                return
             try:
                 with yt_dlp.YoutubeDL(ydl_dl_opts) as ydl:
                     ydl.download([video_url])
@@ -341,6 +372,8 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
             if cookiefile:
                 ydl_video_opts["cookiefile"] = cookiefile
 
+            if pause():
+                return
             try:
                 with yt_dlp.YoutubeDL(ydl_video_opts) as ydl:
                     info = ydl.extract_info(video_url)

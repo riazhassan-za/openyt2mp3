@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Preview naming.** A new button shows, in the log, the file name and the
   tags (title, contributing artist, album artist and track number) that the
   first 5 videos would get, without downloading anything.
+- **Random pauses between downloads.** The app and `download.py` wait a
+  random 3–10 seconds before each download from YouTube except the first,
+  making YouTube's "Sign in to confirm you're not a bot" check less likely.
+  **Abort** also stops a pause.
 
 ### Changed
 

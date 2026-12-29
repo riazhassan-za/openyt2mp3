@@ -261,6 +261,11 @@ build.
   date; YouTube changes often. Check for a newer release, or from source
   update with `venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"`.
   From source, also check that Deno or Node.js is on your `PATH`.
+- **`Sign in to confirm you're not a bot`** — YouTube has flagged your
+  internet connection, usually after a lot of downloading. To make this less
+  likely, the app waits a random 3–10 seconds between downloads, so a
+  100-track playlist takes about 11 minutes longer. If it happens anyway,
+  wait a few hours, change your IP address, or supply a cookies file.
 - **A private or YouTube Music playlist finds no videos** — supply a cookies
   file from a browser where you are signed in.
 - **A kept video won't play** — it was probably a video with no H.264 version,

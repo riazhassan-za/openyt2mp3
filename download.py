@@ -29,6 +29,7 @@ from app import (
     VIDEO_FORMATS,
     _SMART_QUOTES_RE,
     _extract_title as extract_title,
+    _random_pause  as random_pause,
     _safe_filename as safe_filename,
     _tag_mp3       as tag_mp3,
 )
@@ -76,6 +77,7 @@ print(f"[OK] Found {len(entries)} video(s)\n")
 
 # ── Step 2: download + convert each video ────────────────────────────────────
 used_stems = set()
+downloaded = False   # random pause before every download but the first (see app.PAUSE_MIN)
 for idx, entry in enumerate(entries, 1):
     video_url   = entry.get("url") or f"https://www.youtube.com/watch?v={entry['id']}"
     yt_title    = entry.get("title", f"track_{idx}")
@@ -130,6 +132,9 @@ for idx, entry in enumerate(entries, 1):
             "js_runtimes": JS_RUNTIMES,
         }
 
+        if downloaded:
+            random_pause(print)
+        downloaded = True
         try:
             with yt_dlp.YoutubeDL(ydl_dl_opts) as ydl:
                 ydl.download([video_url])
@@ -161,6 +166,9 @@ for idx, entry in enumerate(entries, 1):
             "js_runtimes": JS_RUNTIMES,
         }
 
+        if downloaded:
+            random_pause(print)
+        downloaded = True
         try:
             with yt_dlp.YoutubeDL(ydl_video_opts) as ydl:
                 vinfo = ydl.extract_info(video_url)
