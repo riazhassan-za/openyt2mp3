@@ -47,12 +47,11 @@ else:
 ICON = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "app.ico")
 
 # Fallbacks when a title has no " - ": first "double-quoted" text, then
-# 'single-quoted' text, then (parenthesised) text, then [bracketed] text.
+# 'single-quoted' text, then [bracketed] text. Text in ( ) is left alone.
 # Single quotes must not touch a letter on the outside, so apostrophes
 # (Can't, Kiki's) are not treated as quotes.
 _DOUBLE_QUOTED_RE = re.compile("\"([^\"]+)\"|“([^”]+)”")
 _SINGLE_QUOTED_RE = re.compile(r"(?<!\w)'([^']+)'(?!\w)|(?<!\w)‘([^’]+)’(?!\w)")
-_PARENS_RE = re.compile(r"\(([^()]+)\)")
 _SQUARE_RE = re.compile(r"\[([^\[\]]+)\]")
 # " - " or " – " (en dash) separates artist from track name
 _DASH_RE = re.compile(" [-–] ")
@@ -64,9 +63,46 @@ def _extract_title(yt_title):
         title = parts[1].strip()
     else:
         m = (_DOUBLE_QUOTED_RE.search(yt_title) or _SINGLE_QUOTED_RE.search(yt_title)
-             or _PARENS_RE.search(yt_title) or _SQUARE_RE.search(yt_title))
+             or _SQUARE_RE.search(yt_title))
         title = next(g for g in m.groups() if g) if m else yt_title.strip()
     return _SMART_QUOTES_RE.sub("", title).strip()
+
+
+# Separators that can sit between a name and a title: dashes, colons, bars,
+# tildes, bullets, slashes and commas, alone or doubled ("//", "::")
+_SEP = r"[-–—:|~•·/\\,]+"
+# Words that credit a name: "ft. X", "feat. X", "by X", "with X", "x X", "& X"
+_CREDIT = r"(?:feat\.?|ft\.?|featuring|with|by|vs\.?|x|&)"
+
+
+def _strip_name(title, name):
+    """Remove every occurrence of name from title, with the separators,
+    square brackets or credit words around it. Text in ( ) is left exactly
+    as it is. Returns title unchanged if the name is not there or nothing
+    would be left."""
+    # Any run of spaces between the name's words, matched case-insensitively,
+    # optionally quoted, and never inside a longer word
+    words = r"\s+".join(re.escape(w) for w in name.split())
+    q = "[\"'“”‘’]?"
+    n = r"(?<!\w)" + q + words + q + r"(?!\w)"
+    # Set aside each ( ) group so nothing below can touch it
+    groups = re.findall(r"\([^()]*\)", title)
+    t = re.sub(r"\([^()]*\)", lambda m: "\0", title)
+    for pattern in (
+        r"^\s*" + n + r"\s*" + _SEP + r"\s*",                    # "Name - Title"
+        r"\s*\[\s*(?:" + _CREDIT + r"\s+)?" + n + r"\s*\]",      # "[Name]", "[ft. Name]"
+        r"\s*" + _SEP + r"\s*(?:" + _CREDIT + r"\s+)?" + n,      # "Title - Name", "Title | Name | x"
+        r"\s+" + _CREDIT + r"\s+" + n,                           # "Title ft. Name"
+        n,                                                       # anything left
+    ):
+        t = re.sub(pattern, " ", t, flags=re.IGNORECASE)
+    # Tidy: single spaces, no empty [ ], no separators left at the ends
+    t = re.sub(r"\[\s*\]", " ", t)
+    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"^(?:\s|" + _SEP + r")+|(?:\s|" + _SEP + r")+$", "", t)
+    for g in groups:
+        t = t.replace("\0", g, 1)
+    return t if t else title
 
 
 def _safe_filename(name):
@@ -166,9 +202,21 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         elif naming == "channel":
             track_artist = channel
         else:
-            parts = _DASH_RE.split(yt_title, 1)
-            track_artist = _SMART_QUOTES_RE.sub("", parts[0]).strip() if len(parts) == 2 else channel
-            song_title = _extract_title(yt_title)
+            stripped = _strip_name(yt_title, artist) if artist else yt_title
+            if stripped != yt_title:
+                # The folder name was in the title: it is the artist, unless
+                # another "Artist - Song" is left
+                parts = _DASH_RE.split(stripped, 1)
+                track_artist = artist
+                song_title = stripped
+                if len(parts) == 2:
+                    track_artist, song_title = parts
+                track_artist = _SMART_QUOTES_RE.sub("", track_artist).strip()
+                song_title = _SMART_QUOTES_RE.sub("", song_title).strip()
+            else:
+                parts = _DASH_RE.split(yt_title, 1)
+                track_artist = _SMART_QUOTES_RE.sub("", parts[0]).strip() if len(parts) == 2 else channel
+                song_title = _extract_title(yt_title)
         file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
         out_path = os.path.join(output_dir, file_stem + ".mp3")
 

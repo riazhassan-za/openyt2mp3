@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Smart naming removes the folder name from titles.** With a Folder Name
+  entered, smart naming removes it from the title along with the separator
+  or credit around it, so with `The Weeknd`, `The Weeknd: Party Monster`,
+  `Party Monster - The Weeknd` and `Party Monster ft. The Weeknd` all become
+  `Party Monster` by The Weeknd. Case, spacing and quotes don't matter.
+- **Text in `( )` is kept as it is.** The title rules no longer take the text
+  in round brackets as the title, so `Ethereal (Live Strings Version)` stays
+  whole. This also applies to `download.py` run without a URL.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

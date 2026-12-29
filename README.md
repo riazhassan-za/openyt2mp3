@@ -161,15 +161,34 @@ for a playlist, channel or Mix; for a single video, folder name if you have
 entered one, otherwise smart naming. You can choose another option before
 pressing **Download**.
 
-Smart naming takes the title from the YouTube title by the first rule that
-matches:
+With smart naming and a Folder Name entered, the folder name is first removed
+from the title wherever it appears, with the separator or credit around it.
+Case, spacing and quotes around the name don't matter. With Folder Name
+`The Weeknd`:
+
+| YouTube title | Artist | Title |
+| --- | --- | --- |
+| `The Weeknd - Party Monster`, `The Weeknd: Party Monster`, `THE WEEKND \| Party Monster` | The Weeknd | Party Monster |
+| `Party Monster - The Weeknd`, `Party Monster by The Weeknd`, `Party Monster [ft. The Weeknd]` | The Weeknd | Party Monster |
+| `Daft Punk - I Feel It Coming ft. The Weeknd` | Daft Punk | I Feel It Coming |
+
+Separators can be `-` `–` `—` `:` `|` `~` `•` `·` `/` `\` `,`, alone or
+doubled. Credits can be `ft.`, `feat.`, `featuring`, `with`, `by`, `x`, `&` or
+`vs`. When the name is removed, the folder name is the artist unless another
+`Artist - Song` is left, and the rest of the title is kept as it is.
+
+Otherwise, smart naming takes the title from the YouTube title by the first
+rule that matches:
 
 1. The text after the first ` - ` or ` – ` (`Artist - Song` → `Song`)
 2. The first text in double quotes (`Bridgerton “Enchanted”` → `Enchanted`)
 3. The first text in single quotes (`'A Thousand Years' Live` → `A Thousand Years`).
    Apostrophes inside words, as in `Can't`, do not count.
-4. The first text in `( )`, then the first text in `[ ]`
+4. The first text in `[ ]`
 5. Otherwise, the whole title
+
+Text in `( )` is always kept as it is, so `Ethereal (Live Strings Version)`
+stays whole, and a folder name inside `( )` is not removed.
 
 A track is skipped once every file you asked for exists, so an interrupted
 download can be resumed by running it again. Because the track number is part
