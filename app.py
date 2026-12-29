@@ -150,19 +150,10 @@ VIDEO_FORMATS = {
 }
 
 
-def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
-                 keep_video=False, video_quality="Highest", naming="channel"):
-    # artist is the folder name. naming picks each track's artist and title:
-    #   "folder"  - the folder name, and the full video title
-    #   "channel" - the channel name, and the full video title
-    #   "smart"   - "Artist - Song" split from the video title; without a dash,
-    #               the channel name, and the title from _extract_title
-    if not FFMPEG:
-        log("ERROR: ffmpeg not found. Cannot proceed.")
-        return
-
-    os.makedirs(output_dir, exist_ok=True)
-    log("[->] Fetching video list from " + channel_url + " ...")
+def _fetch_entries(url, log, cookiefile=None, limit=None):
+    """The video list for url (one entry for a single video), or None on
+    failure. limit fetches only the first that many."""
+    log("[->] Fetching video list from " + url + " ...")
     if cookiefile:
         log("[->] Using cookies from: " + cookiefile)
 
@@ -173,17 +164,92 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         "logger": _YTLogger(log),
         "js_runtimes": JS_RUNTIMES,
     }
+    if limit:
+        ydl_flat_opts["playlist_items"] = "1-" + str(limit)
     if cookiefile:
         ydl_flat_opts["cookiefile"] = cookiefile
 
     try:
         with yt_dlp.YoutubeDL(ydl_flat_opts) as ydl:
-            info = ydl.extract_info(channel_url, download=False)
+            info = ydl.extract_info(url, download=False)
     except Exception as exc:
         log("[FAIL] Could not fetch video list: " + str(exc))
+        return None
+    return info.get("entries") or [info]
+
+
+def _name_track(entry, idx, artist, naming):
+    """(yt_title, track_artist, song_title, file_stem) for one video.
+    artist is the folder name. naming picks the artist and title:
+      "folder"  - the folder name, and the full video title
+      "channel" - the channel name, and the full video title
+      "smart"   - "Artist - Song" split from the video title; without a dash,
+                  the channel name, and the title from _extract_title"""
+    yt_title = entry.get("title", "track_" + str(idx))
+    channel = (entry.get("channel") or entry.get("uploader") or "").strip()
+    # YouTube's auto-generated "Artist - Topic" channels
+    channel = re.sub(r"\s+-\s+Topic$", "", channel) or artist
+    song_title = _SMART_QUOTES_RE.sub("", yt_title).strip()
+    if naming == "folder":
+        track_artist = artist
+    elif naming == "channel":
+        track_artist = channel
+    else:
+        stripped = _strip_name(yt_title, artist) if artist else yt_title
+        if stripped != yt_title:
+            # The folder name was in the title: it is the artist, unless
+            # another "Artist - Song" is left
+            parts = _DASH_RE.split(stripped, 1)
+            track_artist = artist
+            song_title = stripped
+            if len(parts) == 2:
+                track_artist, song_title = parts
+            track_artist = _SMART_QUOTES_RE.sub("", track_artist).strip()
+            song_title = _SMART_QUOTES_RE.sub("", song_title).strip()
+        else:
+            parts = _DASH_RE.split(yt_title, 1)
+            track_artist = _SMART_QUOTES_RE.sub("", parts[0]).strip() if len(parts) == 2 else channel
+            song_title = _extract_title(yt_title)
+    file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
+    return yt_title, track_artist, song_title, file_stem
+
+
+PREVIEW_COUNT = 5
+
+
+def run_preview(url, artist, log, cookiefile=None, keep_video=False, naming="channel"):
+    """Log the names and tags the first PREVIEW_COUNT videos would get,
+    without downloading anything."""
+    entries = _fetch_entries(url, log, cookiefile, limit=PREVIEW_COUNT)
+    if entries is None:
+        return
+    log("[OK] Preview of the first {} video(s) — nothing is downloaded\n".format(len(entries)))
+    for idx, entry in enumerate(entries, 1):
+        yt_title, track_artist, song_title, file_stem = _name_track(entry, idx, artist, naming)
+        log("[{:02d}] {}".format(idx, yt_title))
+        log("     Filename: " + file_stem + ".mp3")
+        if keep_video:
+            log("     Video filename: " + file_stem + ".mp4")
+        # The tags _tag_mp3 writes
+        log("     Title: " + song_title)
+        log("     Contributing artist: " + track_artist)
+        log("     Album artist: " + track_artist)
+        log("     #: " + str(idx))
+        log("")
+    log("[DONE] Preview finished. Press Download to save these files.")
+
+
+def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
+                 keep_video=False, video_quality="Highest", naming="channel"):
+    # artist is the folder name; naming is explained in _name_track
+    if not FFMPEG:
+        log("ERROR: ffmpeg not found. Cannot proceed.")
         return
 
-    entries = info.get("entries") or [info]
+    os.makedirs(output_dir, exist_ok=True)
+    entries = _fetch_entries(channel_url, log, cookiefile)
+    if entries is None:
+        return
     log("[OK] Found " + str(len(entries)) + " video(s)\n")
 
     for idx, entry in enumerate(entries, 1):
@@ -192,32 +258,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
             return
 
         video_url = entry.get("url") or ("https://www.youtube.com/watch?v=" + entry["id"])
-        yt_title = entry.get("title", "track_" + str(idx))
-        channel = (entry.get("channel") or entry.get("uploader") or "").strip()
-        # YouTube's auto-generated "Artist - Topic" channels
-        channel = re.sub(r"\s+-\s+Topic$", "", channel) or artist
-        song_title = _SMART_QUOTES_RE.sub("", yt_title).strip()
-        if naming == "folder":
-            track_artist = artist
-        elif naming == "channel":
-            track_artist = channel
-        else:
-            stripped = _strip_name(yt_title, artist) if artist else yt_title
-            if stripped != yt_title:
-                # The folder name was in the title: it is the artist, unless
-                # another "Artist - Song" is left
-                parts = _DASH_RE.split(stripped, 1)
-                track_artist = artist
-                song_title = stripped
-                if len(parts) == 2:
-                    track_artist, song_title = parts
-                track_artist = _SMART_QUOTES_RE.sub("", track_artist).strip()
-                song_title = _SMART_QUOTES_RE.sub("", song_title).strip()
-            else:
-                parts = _DASH_RE.split(yt_title, 1)
-                track_artist = _SMART_QUOTES_RE.sub("", parts[0]).strip() if len(parts) == 2 else channel
-                song_title = _extract_title(yt_title)
-        file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
+        yt_title, track_artist, song_title, file_stem = _name_track(entry, idx, artist, naming)
         out_path = os.path.join(output_dir, file_stem + ".mp3")
 
         log("[{:02d}/{:02d}] {}".format(idx, len(entries), yt_title))
@@ -407,16 +448,20 @@ class App(ctk.CTk):
             btn_frame, text="Download", width=180, command=self._start_download
         )
         self.dl_button.grid(row=0, column=0, padx=(0, 10))
+        self.preview_button = ctk.CTkButton(
+            btn_frame, text="Preview naming", width=130, command=self._start_preview
+        )
+        self.preview_button.grid(row=0, column=1, padx=(0, 10))
         self.abort_button = ctk.CTkButton(
             btn_frame, text="Abort", width=100,
             fg_color="#c0392b", hover_color="#96281b",
             state="disabled", command=self._abort
         )
-        self.abort_button.grid(row=0, column=1)
+        self.abort_button.grid(row=0, column=2)
         ctk.CTkButton(
             btn_frame, text="About", width=100,
             fg_color="transparent", border_width=1, command=self._show_about
-        ).grid(row=0, column=2, padx=(10, 0))
+        ).grid(row=0, column=3, padx=(10, 0))
 
         ctk.CTkLabel(self, text="Log:").grid(row=10, padx=20, pady=(0, 2), sticky="w")
         self.log_box = ctk.CTkTextbox(self, state="disabled")
@@ -490,6 +535,7 @@ class App(ctk.CTk):
 
         self._cancel.clear()
         self.dl_button.configure(state="disabled", text="Downloading...")
+        self.preview_button.configure(state="disabled")
         self.abort_button.configure(state="normal")
         self.log_box.configure(state="normal")
         self.log_box.delete("1.0", "end")
@@ -508,7 +554,43 @@ class App(ctk.CTk):
 
             def reset():
                 self.dl_button.configure(state="normal", text="Download")
+                self.preview_button.configure(state="normal")
                 self.abort_button.configure(state="disabled")
+
+            self.after(0, reset)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _start_preview(self):
+        url = self.url_entry.get().strip()
+        artist = self.artist_entry.get().strip()
+        if not url:
+            self._append_log("[ERROR] Please enter a YouTube URL.")
+            return
+        naming = self.naming.get()
+        if not artist and naming == "folder":
+            self._append_log("[ERROR] Please enter a folder name, or choose "
+                             "another naming option.")
+            return
+
+        self.dl_button.configure(state="disabled")
+        self.preview_button.configure(state="disabled", text="Previewing...")
+        self.log_box.configure(state="normal")
+        self.log_box.delete("1.0", "end")
+        self.log_box.configure(state="disabled")
+
+        cookiefile = self.cookie_entry.get().strip() or None
+        keep_video = self.keep_video.get()
+
+        def worker():
+            def log(msg):
+                self.after(0, lambda m=msg: self._append_log(m))
+
+            run_preview(url, artist, log, cookiefile, keep_video, naming)
+
+            def reset():
+                self.dl_button.configure(state="normal")
+                self.preview_button.configure(state="normal", text="Preview naming")
 
             self.after(0, reset)
 

@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Preview naming.** A new button shows, in the log, the file name and the
+  tags (title, contributing artist, album artist and track number) that the
+  first 5 videos would get, without downloading anything.
+
 ### Changed
 
 - **Smart naming removes the folder name from titles.** With a Folder Name

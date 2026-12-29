@@ -94,6 +94,10 @@ source). Then fill in:
 | **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
 | **Video quality** | Highest, Medium or Lowest — used when **Keep the video file(s)** is ticked |
 
+Press **Preview naming** to check the names first: the log shows the file
+name and the tags (title, contributing artist, album artist and track number)
+that the first 5 videos would get, without downloading anything.
+
 Press **Download**. Progress appears in the log; **Abort** stops the download
 in progress and skips the rest.
 
