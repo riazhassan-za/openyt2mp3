@@ -91,6 +91,7 @@ source). Then fill in:
 | **Naming** | How each track's artist and title are chosen — see [File names](#file-names) |
 | **Target Folder** | Defaults to a folder named after the folder name, next to the app |
 | **Cookies File** | Optional. A `cookies.txt` exported from your browser, for private or YouTube Music playlists |
+| **Use cookies from Firefox** | Optional. Uses the cookies of your Firefox, signed in to YouTube, instead of a cookies file — read fresh for every download, so they don't go stale |
 | **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
 | **Video quality** | Highest, Medium or Lowest — used when **Keep the video file(s)** is ticked |
 
@@ -267,7 +268,12 @@ build.
   internet connection, usually after a lot of downloading. To make this less
   likely, the app waits a random 3–10 seconds between downloads, so a
   100-track playlist takes about 11 minutes longer. If it happens anyway,
-  wait a few hours, change your IP address, or supply a cookies file.
+  wait a few hours, change your IP address, or sign in to YouTube in Firefox
+  and tick **Use cookies from Firefox**. A spare Google account is safer:
+  YouTube can restrict an account it sees downloading a lot. An exported
+  cookies file also works, but YouTube soon replaces the cookies in a browser
+  you keep using, so export it from a private window and close that window
+  straight after.
 - **A private or YouTube Music playlist finds no videos** — supply a cookies
   file from a browser where you are signed in.
 - **A kept video won't play** — it was probably a video with no H.264 version,

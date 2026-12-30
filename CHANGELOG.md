@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Use cookies from Firefox.** A new checkbox uses the cookies of your
+  Firefox, signed in to YouTube, instead of a cookies file. They are read
+  fresh for every download, so they don't go stale the way an exported
+  `cookies.txt` does. This gets past YouTube's "Sign in to confirm you're not
+  a bot" check.
+
+### Changed
+
+- The executable bundles Deno 2.9.10 (was 2.9.8).
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

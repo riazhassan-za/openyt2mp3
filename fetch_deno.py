@@ -16,9 +16,9 @@ import sys
 import urllib.request
 import zipfile
 
-DENO_VERSION = "2.9.8"
+DENO_VERSION = "2.9.10"
 ZIP_URL      = f"https://github.com/denoland/deno/releases/download/v{DENO_VERSION}/deno-x86_64-pc-windows-msvc.zip"
-ZIP_SHA256   = "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf"
+ZIP_SHA256   = "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d"
 LICENSE_URL  = f"https://raw.githubusercontent.com/denoland/deno/v{DENO_VERSION}/LICENSE.md"
 LICENSE_SHA256 = "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588"
 

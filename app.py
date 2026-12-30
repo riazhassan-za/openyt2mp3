@@ -152,11 +152,21 @@ VIDEO_FORMATS = {
 }
 
 
-def _fetch_entries(url, log, cookiefile=None, limit=None):
+def _add_cookies(opts, cookiefile, firefox):
+    # Firefox's own cookies, read fresh each time, win over a cookies.txt file
+    if firefox:
+        opts["cookiesfrombrowser"] = ("firefox",)
+    elif cookiefile:
+        opts["cookiefile"] = cookiefile
+
+
+def _fetch_entries(url, log, cookiefile=None, limit=None, firefox=False):
     """The video list for url (one entry for a single video), or None on
     failure. limit fetches only the first that many."""
     log("[->] Fetching video list from " + url + " ...")
-    if cookiefile:
+    if firefox:
+        log("[->] Using cookies from Firefox")
+    elif cookiefile:
         log("[->] Using cookies from: " + cookiefile)
 
     ydl_flat_opts = {
@@ -168,8 +178,7 @@ def _fetch_entries(url, log, cookiefile=None, limit=None):
     }
     if limit:
         ydl_flat_opts["playlist_items"] = "1-" + str(limit)
-    if cookiefile:
-        ydl_flat_opts["cookiefile"] = cookiefile
+    _add_cookies(ydl_flat_opts, cookiefile, firefox)
 
     try:
         with yt_dlp.YoutubeDL(ydl_flat_opts) as ydl:
@@ -219,10 +228,11 @@ def _name_track(entry, idx, artist, naming):
 PREVIEW_COUNT = 5
 
 
-def run_preview(url, artist, log, cookiefile=None, keep_video=False, naming="channel"):
+def run_preview(url, artist, log, cookiefile=None, keep_video=False, naming="channel",
+                firefox=False):
     """Log the names and tags the first PREVIEW_COUNT videos would get,
     without downloading anything."""
-    entries = _fetch_entries(url, log, cookiefile, limit=PREVIEW_COUNT)
+    entries = _fetch_entries(url, log, cookiefile, limit=PREVIEW_COUNT, firefox=firefox)
     if entries is None:
         return
     log("[OK] Preview of the first {} video(s) — nothing is downloaded\n".format(len(entries)))
@@ -258,14 +268,14 @@ def _random_pause(log, cancel_event=None):
 
 
 def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
-                 keep_video=False, video_quality="Highest", naming="channel"):
+                 keep_video=False, video_quality="Highest", naming="channel", firefox=False):
     # artist is the folder name; naming is explained in _name_track
     if not FFMPEG:
         log("ERROR: ffmpeg not found. Cannot proceed.")
         return
 
     os.makedirs(output_dir, exist_ok=True)
-    entries = _fetch_entries(channel_url, log, cookiefile)
+    entries = _fetch_entries(channel_url, log, cookiefile, firefox=firefox)
     if entries is None:
         return
     log("[OK] Found " + str(len(entries)) + " video(s)\n")
@@ -330,8 +340,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
                 "progress_hooks": [_progress_hook],
                 "js_runtimes": JS_RUNTIMES,
             }
-            if cookiefile:
-                ydl_dl_opts["cookiefile"] = cookiefile
+            _add_cookies(ydl_dl_opts, cookiefile, firefox)
 
             if pause():
                 return
@@ -369,8 +378,7 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
                 "progress_hooks": [lambda d: _progress_hook(d, _done="Stream downloaded")],
                 "js_runtimes": JS_RUNTIMES,
             }
-            if cookiefile:
-                ydl_video_opts["cookiefile"] = cookiefile
+            _add_cookies(ydl_video_opts, cookiefile, firefox)
 
             if pause():
                 return
@@ -458,9 +466,15 @@ class App(ctk.CTk):
         self.cookie_entry = ctk.CTkEntry(cookie_frame, placeholder_text="Path to cookies.txt ...")
         self.cookie_entry.grid(row=0, column=0, sticky="ew")
 
-        ctk.CTkButton(cookie_frame, text="Browse", width=80, command=self._browse_cookies).grid(
-            row=0, column=1, padx=(8, 0)
-        )
+        self.cookie_browse = ctk.CTkButton(cookie_frame, text="Browse", width=80,
+                                           command=self._browse_cookies)
+        self.cookie_browse.grid(row=0, column=1, padx=(8, 0))
+
+        self.firefox_cookies = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            cookie_frame, text="Use cookies from Firefox (sign in to YouTube in Firefox first)",
+            variable=self.firefox_cookies, command=self._on_firefox_change
+        ).grid(row=1, column=0, columnspan=2, pady=(6, 0), sticky="w")
 
         video_frame = ctk.CTkFrame(self, fg_color="transparent")
         video_frame.grid(row=8, padx=20, pady=(8, 0), sticky="w")
@@ -525,6 +539,11 @@ class App(ctk.CTk):
         else:
             self.naming.set("smart")
 
+    def _on_firefox_change(self):
+        state = "disabled" if self.firefox_cookies.get() else "normal"
+        self.cookie_entry.configure(state=state)
+        self.cookie_browse.configure(state=state)
+
     def _on_keep_video_change(self):
         self.video_quality.configure(state="normal" if self.keep_video.get() else "disabled")
 
@@ -575,6 +594,7 @@ class App(ctk.CTk):
         self.log_box.configure(state="disabled")
 
         cookiefile = self.cookie_entry.get().strip() or None
+        firefox = self.firefox_cookies.get()
         keep_video = self.keep_video.get()
         video_quality = self.video_quality.get()
 
@@ -583,7 +603,7 @@ class App(ctk.CTk):
                 self.after(0, lambda m=msg: self._append_log(m))
 
             run_download(url, artist, path, log, self._cancel, cookiefile,
-                         keep_video, video_quality, naming)
+                         keep_video, video_quality, naming, firefox)
 
             def reset():
                 self.dl_button.configure(state="normal", text="Download")
@@ -613,13 +633,14 @@ class App(ctk.CTk):
         self.log_box.configure(state="disabled")
 
         cookiefile = self.cookie_entry.get().strip() or None
+        firefox = self.firefox_cookies.get()
         keep_video = self.keep_video.get()
 
         def worker():
             def log(msg):
                 self.after(0, lambda m=msg: self._append_log(m))
 
-            run_preview(url, artist, log, cookiefile, keep_video, naming)
+            run_preview(url, artist, log, cookiefile, keep_video, naming, firefox)
 
             def reset():
                 self.dl_button.configure(state="normal")
