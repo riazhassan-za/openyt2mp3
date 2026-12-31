@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The track number comes first in file names**: `01 - Artist - Title.mp3`
+  instead of `Artist - 01 - Title.mp3`, so files sort in playlist order by
+  name alone. This also applies to `download.py`. Files named the old way
+  aren't recognised as already downloaded.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

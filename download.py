@@ -95,7 +95,7 @@ for idx, entry in enumerate(entries, 1):
             file_stem  = safe_filename(f"{ARTIST} - {song_title}")
         used_stems.add(file_stem)
         # Clashes are checked without the number; the file name includes it
-        file_stem   = safe_filename(f"{ARTIST} - {idx:02d} - {song_title}")
+        file_stem   = safe_filename(f"{idx:02d} - {ARTIST} - {song_title}")
     out_path    = os.path.join(OUTPUT_DIR, f"{file_stem}.mp3")
 
     print(f"[{idx:02d}/{len(entries):02d}] {yt_title}")

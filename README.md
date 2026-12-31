@@ -42,8 +42,8 @@ file numbered in playlist order.*
 
 | You want | In the app | You get, per video |
 | --- | --- | --- |
-| Music for your library | Leave **Keep the video file(s)** unticked | `Artist - 01 - Title.mp3` |
-| The music and the video | Tick **Keep the video file(s)** and pick a **Video quality** | `Artist - 01 - Title.mp3` and `Artist - 01 - Title.mp4` |
+| Music for your library | Leave **Keep the video file(s)** unticked | `01 - Artist - Title.mp3` |
+| The music and the video | Tick **Keep the video file(s)** and pick a **Video quality** | `01 - Artist - Title.mp3` and `01 - Artist - Title.mp4` |
 | Just the video | Use [`download_video.py`](#download_videopy--video-only) | `Title.mp4` |
 
 The MP3 is identical either way: keeping the video never lowers its audio
@@ -160,7 +160,7 @@ press **Preview naming** to check the matches for the first 5 tracks before
 downloading.
 
 - Spotify's artists and title are used, so
-  `Disclosure, Rivo, Eliza Doolittle - 01 - You & Me - Rivo Remix.mp3`.
+  `01 - Disclosure, Rivo, Eliza Doolittle - You & Me - Rivo Remix.mp3`.
   **Use folder name as artist name** still uses the folder name as the
   artist.
 - Spotify's public page lists only the **first 100 tracks** of a playlist; the
@@ -174,7 +174,7 @@ downloading.
 
 ### File names
 
-Files are named `Artist - NN - Title.mp3` (and `.mp4` for a kept video), where
+Files are named `NN - Artist - Title.mp3` (and `.mp4` for a kept video), where
 `NN` is the track's position in the playlist (`01`, `02`, … `100`). The same
 number is written to the MP3's track number tag, so players and Explorer's `#`
 column sort in playlist order.

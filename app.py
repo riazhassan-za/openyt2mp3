@@ -273,7 +273,7 @@ def _name_track(entry, idx, artist, naming):
         # Spotify gives the artists and title: no rules needed
         track_artist = artist if naming == "folder" else entry["spotify_artist"]
         song_title = entry["spotify_title"]
-        file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
+        file_stem = _safe_filename("{:02d} - {} - {}".format(idx, track_artist, song_title))
         return yt_title, track_artist, song_title, file_stem
     channel = (entry.get("channel") or entry.get("uploader") or "").strip()
     # YouTube's auto-generated "Artist - Topic" channels
@@ -299,7 +299,7 @@ def _name_track(entry, idx, artist, naming):
             parts = _DASH_RE.split(yt_title, 1)
             track_artist = _SMART_QUOTES_RE.sub("", parts[0]).strip() if len(parts) == 2 else channel
             song_title = _extract_title(yt_title)
-    file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
+    file_stem = _safe_filename("{:02d} - {} - {}".format(idx, track_artist, song_title))
     return yt_title, track_artist, song_title, file_stem
 
 
