@@ -1,9 +1,12 @@
+import json
 import os
 import random
 import re
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 import webbrowser
 import customtkinter as ctk
 from tkinter import filedialog
@@ -160,6 +163,72 @@ def _add_cookies(opts, cookiefile, firefox):
         opts["cookiefile"] = cookiefile
 
 
+# A Spotify playlist or album. Spotify's audio is DRM-protected, so only the
+# track list is read from Spotify; each track is then found on YouTube Music.
+_SPOTIFY_RE = re.compile(r"open\.spotify\.com/(?:intl-[\w-]+/)?(playlist|album)/(\w+)")
+# Spotify's public embed page lists at most this many tracks
+SPOTIFY_MAX = 100
+
+
+def _fetch_spotify(kind, list_id, log, limit=None):
+    """Entries for a Spotify playlist or album, read from its public embed
+    page (no account needed), or None on failure."""
+    req = urllib.request.Request(
+        "https://open.spotify.com/embed/{}/{}".format(kind, list_id),
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                               "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            page = resp.read().decode("utf-8")
+        data = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>',
+                         page, re.S).group(1)
+        entity = json.loads(data)["props"]["pageProps"]["state"]["data"]["entity"]
+        tracks = entity["trackList"]
+    except Exception as exc:
+        log("[FAIL] Could not read the Spotify {}: {}".format(kind, exc))
+        return None
+    log("[OK] Spotify {}: {}".format(kind, entity.get("name", "")))
+    if len(tracks) >= SPOTIFY_MAX and not (limit and limit <= SPOTIFY_MAX):
+        log("[WARN] Spotify's public page lists only the first {} tracks; "
+            "any after that are left out.".format(SPOTIFY_MAX))
+    entries = [{"title": t["subtitle"] + " - " + t["title"],
+                "spotify_artist": t["subtitle"], "spotify_title": t["title"]}
+               for t in tracks]
+    return entries[:limit] if limit else entries
+
+
+def _find_on_youtube(entry, log, cookiefile=None, firefox=False):
+    """The YouTube Music URL of the song best matching a Spotify entry, or
+    None. Takes the first song result whose title contains the Spotify
+    title, otherwise the first result."""
+    query = entry["spotify_artist"].split(",")[0] + " " + entry["spotify_title"]
+    opts = {
+        "quiet": True,
+        "extract_flat": "in_playlist",
+        "skip_download": True,
+        "playlist_items": "1-5",
+        "logger": _YTLogger(log),
+        "js_runtimes": JS_RUNTIMES,
+    }
+    _add_cookies(opts, cookiefile, firefox)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info("https://music.youtube.com/search?q=" +
+                                    urllib.parse.quote(query) + "#songs", download=False)
+    except Exception as exc:
+        log("    [FAIL] YouTube Music search failed: " + str(exc))
+        return None
+    results = info.get("entries") or []
+    if not results:
+        log("    [FAIL] Not found on YouTube Music")
+        return None
+    # "You & Me - Rivo Remix" -> "you & me"
+    want = re.split(r"\s+-\s+|\s*\(", entry["spotify_title"])[0].strip().lower()
+    best = next((r for r in results if want in (r.get("title") or "").lower()), results[0])
+    log("    [MATCH] " + (best.get("title") or "") + "  (" + best["id"] + ")")
+    return "https://music.youtube.com/watch?v=" + best["id"]
+
+
 def _fetch_entries(url, log, cookiefile=None, limit=None, firefox=False):
     """The video list for url (one entry for a single video), or None on
     failure. limit fetches only the first that many."""
@@ -168,6 +237,9 @@ def _fetch_entries(url, log, cookiefile=None, limit=None, firefox=False):
         log("[->] Using cookies from Firefox")
     elif cookiefile:
         log("[->] Using cookies from: " + cookiefile)
+    spotify = _SPOTIFY_RE.search(url)
+    if spotify:
+        return _fetch_spotify(spotify.group(1), spotify.group(2), log, limit)
 
     ydl_flat_opts = {
         "quiet": True,
@@ -197,6 +269,12 @@ def _name_track(entry, idx, artist, naming):
       "smart"   - "Artist - Song" split from the video title; without a dash,
                   the channel name, and the title from _extract_title"""
     yt_title = entry.get("title", "track_" + str(idx))
+    if "spotify_artist" in entry:
+        # Spotify gives the artists and title: no rules needed
+        track_artist = artist if naming == "folder" else entry["spotify_artist"]
+        song_title = entry["spotify_title"]
+        file_stem = _safe_filename("{} - {:02d} - {}".format(track_artist, idx, song_title))
+        return yt_title, track_artist, song_title, file_stem
     channel = (entry.get("channel") or entry.get("uploader") or "").strip()
     # YouTube's auto-generated "Artist - Topic" channels
     channel = re.sub(r"\s+-\s+Topic$", "", channel) or artist
@@ -229,16 +307,19 @@ PREVIEW_COUNT = 5
 
 
 def run_preview(url, artist, log, cookiefile=None, keep_video=False, naming="channel",
-                firefox=False):
-    """Log the names and tags the first PREVIEW_COUNT videos would get,
-    without downloading anything."""
-    entries = _fetch_entries(url, log, cookiefile, limit=PREVIEW_COUNT, firefox=firefox)
+                firefox=False, limit=None):
+    """Log the names and tags the first PREVIEW_COUNT videos (or the first
+    limit, if fewer) would get, without downloading anything."""
+    count = min(limit, PREVIEW_COUNT) if limit else PREVIEW_COUNT
+    entries = _fetch_entries(url, log, cookiefile, limit=count, firefox=firefox)
     if entries is None:
         return
     log("[OK] Preview of the first {} video(s) — nothing is downloaded\n".format(len(entries)))
     for idx, entry in enumerate(entries, 1):
         yt_title, track_artist, song_title, file_stem = _name_track(entry, idx, artist, naming)
         log("[{:02d}] {}".format(idx, yt_title))
+        if "spotify_artist" in entry:
+            _find_on_youtube(entry, log, cookiefile, firefox)
         log("     Filename: " + file_stem + ".mp3")
         if keep_video:
             log("     Video filename: " + file_stem + ".mp4")
@@ -268,14 +349,16 @@ def _random_pause(log, cancel_event=None):
 
 
 def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookiefile=None,
-                 keep_video=False, video_quality="Highest", naming="channel", firefox=False):
-    # artist is the folder name; naming is explained in _name_track
+                 keep_video=False, video_quality="Highest", naming="channel", firefox=False,
+                 limit=None):
+    # artist is the folder name; naming is explained in _name_track; limit
+    # keeps only the first that many tracks of a playlist
     if not FFMPEG:
         log("ERROR: ffmpeg not found. Cannot proceed.")
         return
 
     os.makedirs(output_dir, exist_ok=True)
-    entries = _fetch_entries(channel_url, log, cookiefile, firefox=firefox)
+    entries = _fetch_entries(channel_url, log, cookiefile, limit=limit, firefox=firefox)
     if entries is None:
         return
     log("[OK] Found " + str(len(entries)) + " video(s)\n")
@@ -296,7 +379,6 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
             log("[ABORTED] Download cancelled by user.")
             return
 
-        video_url = entry.get("url") or ("https://www.youtube.com/watch?v=" + entry["id"])
         yt_title, track_artist, song_title, file_stem = _name_track(entry, idx, artist, naming)
         out_path = os.path.join(output_dir, file_stem + ".mp3")
 
@@ -311,6 +393,14 @@ def run_download(channel_url, artist, output_dir, log, cancel_event=None, cookie
         if not need_mp3 and not need_video:
             log("         [SKIP] already exists\n")
             continue
+
+        if "spotify_artist" in entry:
+            video_url = _find_on_youtube(entry, log, cookiefile, firefox)
+            if not video_url:
+                log("")
+                continue
+        else:
+            video_url = entry.get("url") or ("https://www.youtube.com/watch?v=" + entry["id"])
 
         def _progress_hook(d, _log=log, _cancel=cancel_event,
                            _done="Download finished, converting to MP3..."):
@@ -422,7 +512,7 @@ class App(ctk.CTk):
         pad = {"padx": 20, "pady": (6, 0), "sticky": "w"}
         entry_pad = {"padx": 20, "pady": (2, 6), "sticky": "ew"}
 
-        ctk.CTkLabel(self, text="YouTube URL / Channel / Playlist:").grid(row=0, **pad)
+        ctk.CTkLabel(self, text="YouTube URL / Channel / Playlist, or Spotify playlist / album:").grid(row=0, **pad)
         self.url_entry = ctk.CTkEntry(self, placeholder_text="https://www.youtube.com/...")
         self.url_entry.grid(row=1, **entry_pad)
         self.url_entry.bind("<KeyRelease>", self._pick_naming)
@@ -489,6 +579,19 @@ class App(ctk.CTk):
         )
         self.video_quality.grid(row=0, column=2)
 
+        self.limit_on = ctk.BooleanVar(value=False)
+        limit_frame = ctk.CTkFrame(video_frame, fg_color="transparent")
+        limit_frame.grid(row=1, column=0, columnspan=3, pady=(8, 0), sticky="w")
+        ctk.CTkCheckBox(
+            limit_frame, text="Only the first", width=0, variable=self.limit_on,
+            command=self._on_limit_change
+        ).grid(row=0, column=0)
+        self.limit_entry = ctk.CTkEntry(limit_frame, width=60)
+        self.limit_entry.insert(0, "10")
+        self.limit_entry.configure(state="disabled")
+        self.limit_entry.grid(row=0, column=1, padx=(8, 0))
+        ctk.CTkLabel(limit_frame, text="tracks of a playlist").grid(row=0, column=2, padx=(8, 0))
+
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
         btn_frame.grid(row=9, pady=14)
         self.dl_button = ctk.CTkButton(
@@ -544,6 +647,16 @@ class App(ctk.CTk):
         self.cookie_entry.configure(state=state)
         self.cookie_browse.configure(state=state)
 
+    def _on_limit_change(self):
+        self.limit_entry.configure(state="normal" if self.limit_on.get() else "disabled")
+
+    def _get_limit(self):
+        """The track limit: None if off, 0 if not a whole number above 0."""
+        if not self.limit_on.get():
+            return None
+        text = self.limit_entry.get().strip()
+        return int(text) if text.isdigit() and int(text) > 0 else 0
+
     def _on_keep_video_change(self):
         self.video_quality.configure(state="normal" if self.keep_video.get() else "disabled")
 
@@ -584,6 +697,10 @@ class App(ctk.CTk):
         if not path:
             self._append_log("[ERROR] Please enter a target folder.")
             return
+        limit = self._get_limit()
+        if limit == 0:
+            self._append_log("[ERROR] Please enter a whole number above 0 for the track limit.")
+            return
 
         self._cancel.clear()
         self.dl_button.configure(state="disabled", text="Downloading...")
@@ -603,7 +720,7 @@ class App(ctk.CTk):
                 self.after(0, lambda m=msg: self._append_log(m))
 
             run_download(url, artist, path, log, self._cancel, cookiefile,
-                         keep_video, video_quality, naming, firefox)
+                         keep_video, video_quality, naming, firefox, limit)
 
             def reset():
                 self.dl_button.configure(state="normal", text="Download")
@@ -625,6 +742,10 @@ class App(ctk.CTk):
             self._append_log("[ERROR] Please enter a folder name, or choose "
                              "another naming option.")
             return
+        limit = self._get_limit()
+        if limit == 0:
+            self._append_log("[ERROR] Please enter a whole number above 0 for the track limit.")
+            return
 
         self.dl_button.configure(state="disabled")
         self.preview_button.configure(state="disabled", text="Previewing...")
@@ -640,7 +761,7 @@ class App(ctk.CTk):
             def log(msg):
                 self.after(0, lambda m=msg: self._append_log(m))
 
-            run_preview(url, artist, log, cookiefile, keep_video, naming, firefox)
+            run_preview(url, artist, log, cookiefile, keep_video, naming, firefox, limit)
 
             def reset():
                 self.dl_button.configure(state="normal")

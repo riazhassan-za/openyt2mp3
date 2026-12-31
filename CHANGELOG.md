@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Spotify playlists and albums.** Paste an `open.spotify.com` playlist or
+  album link: the app reads the track list from Spotify's public page (no
+  account needed, first 100 tracks only), finds each song on YouTube Music
+  and tags it with Spotify's artists and title. Preview naming shows each
+  match.
+- **Only the first N tracks.** A new tickbox and number box limit a YouTube
+  or Spotify playlist, channel, Mix or album to its first N tracks.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

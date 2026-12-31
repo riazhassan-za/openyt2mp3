@@ -24,6 +24,8 @@ file numbered in playlist order.*
 ## Features
 
 - **Videos, playlists, channels and Mixes** — one link downloads them all
+- **Spotify playlists and albums** — each track is found on YouTube Music and
+  tagged with Spotify's artist and title
 - **MP3s ready for your music library** — tagged, and numbered in playlist
   order so players and Explorer sort them correctly
 - **MP4 video at the quality you choose** — Highest (usually 1080p), Medium
@@ -86,7 +88,7 @@ source). Then fill in:
 
 | Field | |
 | --- | --- |
-| **YouTube URL / Channel / Playlist** | A single video, a playlist, a channel or a Mix |
+| **YouTube URL / Channel / Playlist, or Spotify playlist / album** | A single video, a playlist, a channel or a Mix, or a Spotify playlist or album — see [Spotify playlists and albums](#spotify-playlists-and-albums) |
 | **Folder Name** | Names the default target folder |
 | **Naming** | How each track's artist and title are chosen — see [File names](#file-names) |
 | **Target Folder** | Defaults to a folder named after the folder name, next to the app |
@@ -94,6 +96,7 @@ source). Then fill in:
 | **Use cookies from Firefox** | Optional. Uses the cookies of your Firefox, signed in to YouTube, instead of a cookies file — read fresh for every download, so they don't go stale |
 | **Keep the video file(s)** | Optional. Also saves each video as an MP4 next to its MP3 |
 | **Video quality** | Highest, Medium or Lowest — used when **Keep the video file(s)** is ticked |
+| **Only the first N tracks of a playlist** | Optional. Downloads only the first N tracks of a YouTube or Spotify playlist, channel, Mix or album |
 
 Press **Preview naming** to check the names first: the log shows the file
 name and the tags (title, contributing artist, album artist and track number)
@@ -146,6 +149,28 @@ were 5–11 MB.
 
 The video is downloaded separately from the MP3, so the MP3 always comes from
 the best audio stream, whatever video quality you choose.
+
+### Spotify playlists and albums
+
+Paste an `open.spotify.com/playlist/…` or `open.spotify.com/album/…` link.
+Spotify's own audio is copy-protected, so the app reads only the track list
+from Spotify's public page — no Spotify account needed — and finds each song
+on YouTube Music. The log shows the match as `[MATCH] Song title (video id)`;
+press **Preview naming** to check the matches for the first 5 tracks before
+downloading.
+
+- Spotify's artists and title are used, so
+  `Disclosure, Rivo, Eliza Doolittle - 01 - You & Me - Rivo Remix.mp3`.
+  **Use folder name as artist name** still uses the folder name as the
+  artist.
+- Spotify's public page lists only the **first 100 tracks** of a playlist; the
+  log warns when a playlist may be longer.
+- The match is the first YouTube Music song whose title contains the Spotify
+  title. Now and then that is a different version — a remix, a live take or
+  a cover.
+- Each track needs a YouTube Music search as well as the download, so the bot
+  check is more likely; **Use cookies from Firefox** helps.
+- A kept video is the YouTube Music upload, often a still picture.
 
 ### File names
 
