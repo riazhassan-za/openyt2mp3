@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Changed
 
 - **The track number comes first in file names**: `01 - Artist - Title.mp3`
